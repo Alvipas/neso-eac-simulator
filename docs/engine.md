@@ -7,6 +7,8 @@
 3. **[`prices.py`](../src/eac/engine/prices.py)** sets the prices, given those orders.
 4. **[`result.py`](../src/eac/engine/result.py)** rounds and gives a reason for each rejection.
 
+The full mathematical formulation, with every constraint and heuristic, is in [formulation.md](formulation.md).
+
 ## Why two programs are enough
 
 An order that would earn at the final prices may be rejected (NESO's "paradoxical rejection"), and most buy orders may pay more than their price. So almost any set of accepted orders has valid prices, and volumes can be chosen first.
