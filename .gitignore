@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+# Downloaded auctions stay on the machine that made them.
+data/
+!src/eac/data/
+# Plans and designs stay local.
+plans/
