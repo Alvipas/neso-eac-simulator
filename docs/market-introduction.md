@@ -102,7 +102,7 @@ Compared with NESO's actual buy orders above £0 (measured):
 | Product | Forecast published | Difference from the actual orders | Checked on |
 |---|---|---|---|
 | DCL, DCH | 2 days before delivery | 6 to 7 MW on average, of about 1,410 MW | November and December 2026 |
-| DML, DMH, DRL, DRH | monthly, for the whole next month | none | 23 to 30 December 2026 |
+| DML, DMH, DRL, DRH | no fixed schedule; the file of 22 December covers all of January | none | 23 to 30 December 2026 |
 | PQR, NQR | monthly, for the whole next month | none | 23 to 30 December 2026 |
 | PSR | monthly, for the whole next month | none | 23 to 30 December 2026 |
 | PBR | about 2 weeks before, and again the day before the auction | none in 98% of windows | November and December 2026 |
