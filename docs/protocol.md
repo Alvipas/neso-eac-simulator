@@ -31,7 +31,7 @@ Version 1. The authority is [`src/eac/engine/schema.py`](../src/eac/engine/schem
 
 **Buy order:** `id`, `product`, `start`, `end`, `mw`, `price`; optional `paradoxical_acceptance` (default `true`: it may pay more than its price), `substitutability_family` and `joined_family`.
 
-**Basket:** `id`, `unit`, `service`, `start`, `end`, `orders`; optional `participant`, `loop_family` (baskets with the same value are taken together or not at all), `flexible_group` and `min_windows` (required together; always needed for Slow Reserve).
+**Basket:** `id`, `unit`, `service`, `start`, `end`, `orders`; optional `participant`, `loop_family` (baskets with the same value are taken together or not at all), `flexible_group` and `min_windows` (required together; always needed for Slow Reserve; a group with fewer windows than `min_windows` is refused).
 
 **Order:** `id`, `type` (`PARENT`, `CHILD` or `SUBSTITUTABLECHILD`) and `legs`, one per product. All legs of an order share one accepted share. A basket has exactly one parent; give it 0 MW if nothing in the basket must be taken whole.
 

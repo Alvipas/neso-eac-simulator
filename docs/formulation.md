@@ -47,7 +47,7 @@ $\mathcal{E}_g^{F}$ are the blocks of a flexible group $g$ that is not taken who
 | $c_{inp}$ | £/MW/h | price asked for it |
 | $d_b$ | MW | volume of buy order $b$ |
 | $v_b$ | £/MW/h | price of buy order $b$ |
-| $m_g$ | windows | minimum run of flexible group $g$. Assumed to be at most its number of windows; the engine does not check |
+| $m_g$ | windows | minimum run of flexible group $g$. At most its number of windows: a shorter group is refused |
 | $\lambda_{\pi}^{\min}, \lambda_{\pi}^{\max}$ | £/MW/h | price limits |
 | $T$ | s | time limit (`time_limit`, 120) |
 

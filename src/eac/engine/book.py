@@ -136,6 +136,8 @@ class Book:
                 raise ValueError(f"flexible group {gid}: its baskets may differ only in price")
         if len({b.min_windows for b in bs}) != 1:
             raise ValueError(f"flexible group {gid}: its baskets disagree on min_windows")
+        if len(bs) < bs[0].min_windows:
+            raise ValueError(f"flexible group {gid} has {len(bs)} windows, fewer than its minimum of {bs[0].min_windows}")
         g = Group(gid, ids, bs[0].min_windows)
         last = None
         for i, b in zip(ids, bs):

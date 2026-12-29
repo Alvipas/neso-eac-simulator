@@ -100,6 +100,14 @@ def test_flexible_group_runs_at_least_its_minimum():
     assert set(sold) == {"g0", "g1", "g2", "g3"}  # 3 good windows, and a fourth at a loss to reach 2 hours
 
 
+def test_flexible_group_shorter_than_its_minimum_is_refused():
+    buys = [buy("PSR", 10, 20, w=n) for n in range(4)]
+    with pytest.raises(ValueError, match="group g has 4 windows, fewer than its minimum of 6"):
+        run(buys, slow("A", 5, 2, "g", least=6))
+    _, sold, _ = run(buys, slow("A", 5, 2, "g", least=4))  # exactly its minimum is fine
+    assert len(sold) == 4
+
+
 def test_flexible_group_keeps_one_volume():
     buys = [buy("PSR", 10 if n != 2 else 6, 20, w=n) for n in range(4)]
     _, sold, _ = run(buys, slow("A", 5, 2, "g", kind="C"))
