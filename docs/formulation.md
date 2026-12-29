@@ -2,6 +2,7 @@
 
 The programs that `clear(request, options)` solves, and the heuristics around them. It describes the code in [`volumes.py`](../src/eac/engine/volumes.py), [`prices.py`](../src/eac/engine/prices.py), [`result.py`](../src/eac/engine/result.py) and [`clear.py`](../src/eac/engine/clear.py). Where each rule comes from is in [market-rules.md](market-rules.md).
 
+- [Solution strategy](#solution-strategy)
 - [Where the problems come from](#where-the-problems-come-from)
 
 1. [Nomenclature](#1-nomenclature)
@@ -12,6 +13,22 @@ The programs that `clear(request, options)` solves, and the heuristics around th
 6. [Problem 5: restricted volumes (mixed-integer linear program)](#6-problem-5-restricted-volumes)
 7. [Heuristics](#7-heuristics)
 8. [Rounding](#8-rounding)
+
+## Solution strategy
+
+Volumes first, then prices, then rounding. Most of the time goes to the volumes; prices take about 0.1 seconds. $T$ is the time limit, 120 seconds by default.
+
+| Step | What is solved | When | Time |
+|---|---|---|---|
+| 1 | Problem 5: a first set of accepted orders, by [rounding the relaxation](#71-first-solution-rounding-the-relaxation) of Problem 1 | always, or [from a known solution](#74-starting-from-a-known-solution) if one is given | up to $0.15 T$ |
+| 2 | Problem 1: the [whole volume problem](#72-whole-problem), starting from step 1 | always; small auctions are proven optimal here | up to $0.3 T$ |
+| 3 | Problem 5, many times: [one stretch of the day after another](#73-improvement-by-stretches-of-the-day) | only if step 2 did not prove the optimum | until $T$ |
+| 4 | Problem 2: the cheapest prices for the accepted orders | once volumes are final | under a second |
+| 5 | Problem 3: the flattest of the equally cheap prices | always, right after step 4 | under a second |
+| 6 | Problem 4: volumes again, with the conflict [ruled out](#75-price-cuts), by steps 1 to 3; then steps 4 and 5 | only if step 4 had to break a buyer's limit; at most 20 rounds | up to $T / 4$ a round |
+| 7 | [Rounding](#8-rounding) and rejection codes | always, at the end | under a second |
+
+So a normal clearing solves Problems 1, 2 and 3 once each, with Problem 5 as the tool that makes Problem 1 fast enough. No real auction tested has needed Problem 4.
 
 ## Where the problems come from
 
