@@ -2,6 +2,8 @@
 
 The programs that `clear(request, options)` solves, and the heuristics around them. It describes the code in [`volumes.py`](../src/eac/engine/volumes.py), [`prices.py`](../src/eac/engine/prices.py), [`result.py`](../src/eac/engine/result.py) and [`clear.py`](../src/eac/engine/clear.py). Where each rule comes from is in [market-rules.md](market-rules.md).
 
+- [Where the problems come from](#where-the-problems-come-from)
+
 1. [Nomenclature](#1-nomenclature)
 2. [Problem 1: volumes (mixed-integer linear program)](#2-problem-1-volumes)
 3. [Problem 2: prices (linear program)](#3-problem-2-prices)
@@ -10,6 +12,38 @@ The programs that `clear(request, options)` solves, and the heuristics around th
 6. [Problem 5: restricted volumes (mixed-integer linear program)](#6-problem-5-restricted-volumes)
 7. [Heuristics](#7-heuristics)
 8. [Rounding](#8-rounding)
+
+## Where the problems come from
+
+NESO publishes its method in words, not as equations. Its [algorithm description](https://www.neso.energy/document/282401/download) (N-SIDE, June 2024) and [Slow Reserve procurement rules](https://www.neso.energy/document/369921/download) state the objectives, the rules and the order of the steps. **All the equations here are our own writing of those rules.** Two things go further: where NESO's documents are silent we inferred a rule from its published results, and where its solver is a black box we built our own search.
+
+| Problem | What it decides | Source |
+|---|---|---|
+| 1. Volumes | which orders are accepted | **NESO's method.** Objective and rules are documented; the choice of variables is ours |
+| 2. Prices | the cheapest valid prices | **NESO's method,** plus one rule we inferred (the ends of a run) |
+| 3. Ties between prices | which of the equally cheap price sets | **Our interpretation,** inferred from published prices |
+| 4. Price cuts | what to do if a buyer's limit cannot be met | **Our own.** The rule is NESO's, the way to enforce it is ours |
+| 5. Restricted volumes, and the heuristics | nothing new: a way to solve Problem 1 in time | **Our own.** NESO names no heuristic |
+
+### Why each problem is defined this way
+
+**Problem 1: volumes first, without prices.** This split is NESO's. Its algorithm fixes the accepted orders by maximising welfare, as a mixed-integer linear program, and sets prices afterwards. It works because sell orders may be rejected even if they would have earned, and most buy orders may pay more than their price, so almost any set of accepted orders has valid prices. The one difference is when prices are computed: NESO's description solves the price problem for every whole solution its search finds, and we solve it once, for the final one. Our choice of variables, one switch for all baskets that stand or fall together, keeps the program small.
+
+**Problem 2: cheapest prices.** NESO documents the objective, which is to minimise procurement cost, and the rule that no accepted seller loses money. We added three things:
+
+- *The ends of a run* (set 4 of $\mathcal{L}$). NESO only asks that a flexible group does not lose money in total. With that rule alone, our Slow Reserve prices came out different from the published ones. The published prices never let a group gain by dropping windows at either end, in about 5,500 cases checked, so we made it a constraint.
+- *One price for a linked window.* The documents link the accepted shares, not the prices, but the published prices are always equal.
+- *The penalty on a buyer's limit.* It keeps the program solvable when a limit cannot be met, and shows which one is in the way. Problem 4 then deals with it.
+
+**Problem 3: the flattest prices.** NESO says that minimising cost can leave several valid price sets, and does not say how it picks one. Its published prices do: where our cheapest prices were 5.67, 4.00, 4.00, 4.00 and 4.00, NESO's were 4.34 in all five windows, at the same cost. The least sum of squares reproduces that pattern, and with it 99.3% of prices match on 38 auctions that were not used to find it. It is a separate problem, solved after Problem 2, so that flatter prices can never raise the cost. NESO may use another method that gives the same prices.
+
+**Problem 4: price cuts.** The rules say that some buy orders must never pay more than their price, but not how the algorithm makes sure of it. Putting prices inside Problem 1 would multiply prices by volumes, and the program would no longer be linear. Ruling out one bad combination at a time keeps it linear, and costs nothing when there is no conflict. No real auction tested has needed it.
+
+**Problem 5 and the heuristics.** NESO's solver keeps the best solution found within a time limit that it does not publish. Ours has to run in about two minutes with a free solver, which cannot prove the best solution of a 2026 auction in that time. Re-solving a few hours at a time works well because most orders only touch nearby windows. The steps are 4 hours because that is the length of a Response window. The heuristics never change the rules: every solution they find is valid for Problem 1, and the bound says how far from the best it can be.
+
+### What this means for the results
+
+Problems 1 and 2 decide what is a valid result, so an error there would be an error in the rules. Problem 3 only picks between prices of equal cost. The heuristics decide which of many almost equal solutions is found, and so does NESO's own search, which is the main reason why single prices differ from the published ones in large auctions. The evidence is in [replication.md](replication.md), and the source of every single rule in [market-rules.md](market-rules.md).
 
 ## 1. Nomenclature
 
