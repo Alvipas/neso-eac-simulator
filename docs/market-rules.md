@@ -25,7 +25,7 @@ The accepted orders maximise welfare: what NESO's accepted bids are worth, minus
 |---|---|
 | One price per product and window | documented |
 | No accepted basket, loop or flexible group loses money in total | documented |
-| No accepted child order loses money; in a flexible group, over its whole run | documented; the run part is found |
+| No accepted child order loses money; in a flexible group, over its whole run | documented (clause 10.2.17 for the run) |
 | Prices minimise procurement cost: accepted MW × price | documented |
 | Windows in a linked window share one price | found |
 | A flexible group's run gains nothing by dropping windows at either end, while the rest is still long enough | **found** |

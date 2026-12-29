@@ -39,8 +39,7 @@ None of these is in NESO's documents. Counts are over the first 18 auctions stud
 
 1. **Ties go to the flattest prices.** When several price sets cost NESO the same, it publishes the one with the least sum of squares. Without this rule 191 to 212 of 228 prices matched on winter days of 2025–26; with it, 226 to 228.
 2. **A flexible group's run must not gain by dropping windows at either end,** while the rest is still at least the minimum long. In five auctions with Slow Reserve, none of about 5,500 such cuts would have gained, and 60 were exactly at zero. Stricter versions (no loss over any block of the minimum length) are broken often.
-3. **A child order in a flexible group is judged over its whole run,** not window by window.
-4. **Orders rounded to 0 MW still set prices.** They are published as `PARTIALLY_EXECUTED` with 0 MW.
+3. **Orders rounded to 0 MW still set prices.** They are published as `PARTIALLY_EXECUTED` with 0 MW.
 
 ## Open questions
 
