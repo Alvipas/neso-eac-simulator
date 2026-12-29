@@ -50,6 +50,7 @@ What that means for a simulation, and what is still unexplained: [docs/replicati
 
 | | |
 |---|---|
+| [market-introduction.md](docs/market-introduction.md) | start here: the products, who trades, when, and what is known before the auction |
 | [protocol.md](docs/protocol.md) | the JSON request and response |
 | [market-rules.md](docs/market-rules.md) | the auction's rules, and which are documented by NESO |
 | [engine.md](docs/engine.md) | how the clearing is computed |
