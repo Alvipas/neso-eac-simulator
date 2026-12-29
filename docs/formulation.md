@@ -175,7 +175,7 @@ x_e - x_{e^{-}} \le s_e \quad \forall g, \; e \in \mathcal{E}_g^{F}
 \sum_{e \in \mathcal{E}_g^{F}} \lvert e \rvert \, x_e \ge m_g \, w_f \quad \forall g
 ```
 
-**(1.9) Same volume in every window of a run.** For every group $g$, block $e \in \mathcal{E}_g^{F}$ and child order $n$, the share equals $r_{gn}$ where the block is accepted. Elsewhere it is zero, by (1.2) and (1.3):
+**(1.9) Same volume in every window of a run.** For every such group $g$, and each of its blocks $e$ and child orders $n$, the share equals $r_{gn}$ where the block is accepted. Elsewhere it is zero, by (1.2) and (1.3):
 
 ```math
 y_{en} \le r_{gn}
