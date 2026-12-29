@@ -31,12 +31,12 @@ Symbols used by more than one problem. Each problem then lists what it uses and 
 | $g \in \mathcal{G}$ | flexible group; $\mathcal{G}_f$ are those of family $f$ |
 | $e \in \mathcal{E}$ | block: baskets that are switched on by the same decision (see below) |
 | $e(i)$ | block of basket $i$ |
-| $\mathcal{N}^{C}_{e}, \mathcal{N}^{S}_{e}$ | child orders and substitutable child orders of block $e$ |
+| $\mathcal{N}_e^{C}, \mathcal{N}_e^{S}$ | child orders and substitutable child orders of block $e$ |
 | $b \in \mathcal{D}$ | buy order; $k(b)$ is its product window |
 
 **Blocks.** A flexible group that can only be taken whole, because its minimum run is all its windows, is one block. Any other flexible group has one block per window, except that the windows of a linked window form one block together. Every basket outside a flexible group is a block of its own. All baskets of a block have the same orders, so order $n$ of a block means order $n$ of each of its baskets.
 
-$\mathcal{E}^{F}_{g}$ are the blocks of a flexible group $g$ that is not taken whole, in time order, and $\mathcal{E}^{F}$ is the union over all such groups. $\mathcal{E}^{W}$ are the other blocks.
+$\mathcal{E}_g^{F}$ are the blocks of a flexible group $g$ that is not taken whole, in time order, and $\mathcal{E}^{F}$ is the union over all such groups. $\mathcal{E}^{W}$ are the other blocks.
 
 ### Parameters
 
@@ -48,7 +48,7 @@ $\mathcal{E}^{F}_{g}$ are the blocks of a flexible group $g$ that is not taken w
 | $d_b$ | MW | volume of buy order $b$ |
 | $v_b$ | £/MW/h | price of buy order $b$ |
 | $m_g$ | windows | minimum run of flexible group $g$. Assumed to be at most its number of windows; the engine does not check |
-| $\underline{\lambda}_{\pi}, \overline{\lambda}_{\pi}$ | £/MW/h | price limits |
+| $\lambda_{\pi}^{\min}, \lambda_{\pi}^{\max}$ | £/MW/h | price limits |
 | $T$ | s | time limit (`time_limit`, 120) |
 
 The amount asked for order $n$ of a whole block is
@@ -63,7 +63,7 @@ Chooses the accepted orders. Prices do not appear: see [why two programs are eno
 
 ### Sets
 
-$\mathcal{K}$, $\mathcal{B}$, $\mathcal{F}$, $\mathcal{G}$, $\mathcal{E}$, $\mathcal{E}^{W}$, $\mathcal{E}^{F}_{g}$, $\mathcal{N}^{C}_{e}$, $\mathcal{N}^{S}_{e}$ and $\mathcal{D}$ from the nomenclature, and:
+$\mathcal{K}$, $\mathcal{B}$, $\mathcal{F}$, $\mathcal{G}$, $\mathcal{E}$, $\mathcal{E}^{W}$, $\mathcal{E}_g^{F}$, $\mathcal{N}_e^{C}$, $\mathcal{N}_e^{S}$ and $\mathcal{D}$ from the nomenclature, and:
 
 | Symbol | Meaning |
 |---|---|
@@ -106,7 +106,7 @@ Maximise welfare, the value of accepted buy orders minus the amount asked by acc
 
 ```math
 \max \; W = \sum_{b \in \mathcal{D}} h_b \, d_b \, v_b \, z_b
-- \sum_{e \in \mathcal{E}} \Big( C_{e0} \, X_e + \sum_{n \in \mathcal{N}^{C}_{e} \cup \mathcal{N}^{S}_{e}} C_{en} \, y_{en} \Big)
+- \sum_{e \in \mathcal{E}} \Big( C_{e0} \, X_e + \sum_{n \in \mathcal{N}_e^{C} \cup \mathcal{N}_e^{S}} C_{en} \, y_{en} \Big)
 ```
 
 ### Constraints
@@ -123,12 +123,12 @@ Maximise welfare, the value of accepted buy orders minus the amount asked by acc
 **Child orders** need their parent, and substitutable ones share its capacity:
 
 ```math
-y_{en} \le X_e \qquad \forall e \in \mathcal{E}, \; n \in \mathcal{N}^{C}_{e}
+y_{en} \le X_e \qquad \forall e \in \mathcal{E}, \; n \in \mathcal{N}_e^{C}
 \tag{1.2}
 ```
 
 ```math
-\sum_{n \in \mathcal{N}^{S}_{e}} y_{en} \le X_e \qquad \forall e \in \mathcal{E}
+\sum_{n \in \mathcal{N}_e^{S}} y_{en} \le X_e \qquad \forall e \in \mathcal{E}
 \tag{1.3}
 ```
 
@@ -142,22 +142,22 @@ y_{en} \le X_e \qquad \forall e \in \mathcal{E}, \; n \in \mathcal{N}^{C}_{e}
 **Flexible groups** run once, for at least their minimum. Here $e^{-}$ is the block before $e$, and $x_{e^{-}} = 0$ for the first one:
 
 ```math
-x_e \le w_f \qquad \forall f, \; g \in \mathcal{G}_f, \; e \in \mathcal{E}^{F}_{g}
+x_e \le w_f \qquad \forall f, \; g \in \mathcal{G}_f, \; e \in \mathcal{E}_g^{F}
 \tag{1.5}
 ```
 
 ```math
-x_e - x_{e^{-}} \le s_e \qquad \forall g, \; e \in \mathcal{E}^{F}_{g}
+x_e - x_{e^{-}} \le s_e \qquad \forall g, \; e \in \mathcal{E}_g^{F}
 \tag{1.6}
 ```
 
 ```math
-\sum_{e \in \mathcal{E}^{F}_{g}} s_e \le w_f \qquad \forall f, \; g \in \mathcal{G}_f
+\sum_{e \in \mathcal{E}_g^{F}} s_e \le w_f \qquad \forall f, \; g \in \mathcal{G}_f
 \tag{1.7}
 ```
 
 ```math
-\sum_{e \in \mathcal{E}^{F}_{g}} \lvert e \rvert \, x_e \ge m_g \, w_f \qquad \forall f, \; g \in \mathcal{G}_f
+\sum_{e \in \mathcal{E}_g^{F}} \lvert e \rvert \, x_e \ge m_g \, w_f \qquad \forall f, \; g \in \mathcal{G}_f
 \tag{1.8}
 ```
 
@@ -167,7 +167,7 @@ A run that starts at most once has no gaps, so (1.8) on the total length is enou
 
 ```math
 r_{gn} + x_e - 1 \; \le \; y_{en} \; \le \; r_{gn}
-\qquad \forall g, \; e \in \mathcal{E}^{F}_{g}, \; n \in \mathcal{N}^{C}_{e} \cup \mathcal{N}^{S}_{e}
+\qquad \forall g, \; e \in \mathcal{E}_g^{F}, \; n \in \mathcal{N}_e^{C} \cup \mathcal{N}_e^{S}
 \tag{1.9}
 ```
 
@@ -220,7 +220,7 @@ $\Pi$, $\mathcal{B}$, $\mathcal{F}$, $\mathcal{G}$ and $\mathcal{D}$ from the no
 | Symbol | Meaning |
 |---|---|
 | $\mathcal{L}$ | sets of accepted basket orders $(i, n)$ that must not lose money together |
-| $\mathcal{D}^{\text{cap}}$ | accepted buy orders without paradoxical acceptance and with $v_b < \overline{\lambda}_{\pi(k(b))}$ |
+| $\mathcal{D}^{\text{cap}}$ | accepted buy orders without paradoxical acceptance and with $v_b < \lambda_{\pi(k(b))}^{\max}$ |
 
 $\mathcal{L}$ holds one set $\ell$ for each of these:
 
@@ -240,11 +240,11 @@ Set 4 is not in NESO's documents. It was [found in its prices](replication.md#ru
 
 | Symbol | Unit | Meaning |
 |---|---|---|
-| $\bar{\rho}_{in}$ | – | accepted share of order $n$ of basket $i$: $\bar{X}_{e(i)}$ for the parent, $\bar{y}_{e(i)n}$ for a child |
+| $\bar\rho_{in}$ | – | accepted share of order $n$ of basket $i$: $\bar X_{e(i)}$ for the parent, $\bar y_{e(i)n}$ for a child |
 | $Q_{\ell\pi}$ | MW·h | accepted volume of set $\ell$ in price zone $\pi$ |
 | $A_{\ell}$ | £ | amount asked by set $\ell$ |
 | $V_{\pi}$ | MW·h | accepted volume in price zone $\pi$, rounded to 0.01 |
-| $\underline{\lambda}_{\pi}, \overline{\lambda}_{\pi}$ | £/MW/h | price limits |
+| $\lambda_{\pi}^{\min}, \lambda_{\pi}^{\max}$ | £/MW/h | price limits |
 | $M$ | – | penalty factor, $10^4$ |
 | $\delta$ | – | small weight, $10^{-3}$ |
 
@@ -287,16 +287,16 @@ Minimise procurement cost. The other terms price the zones where nothing clears 
 **Buyers that may not lose money:**
 
 ```math
-\lambda_{\pi(k(b))} - \varepsilon_b \le \max \big( v_b, \; \underline{\lambda}_{\pi(k(b))} \big) \qquad \forall b \in \mathcal{D}^{\text{cap}}
+\lambda_{\pi(k(b))} - \varepsilon_b \le \max \big( v_b, \; \lambda_{\pi(k(b))}^{\min} \big) \qquad \forall b \in \mathcal{D}^{\text{cap}}
 \tag{2.2}
 ```
 
 **Price limits.** Zones where nothing clears are not priced below zero:
 
 ```math
-\underline{\lambda}_{\pi} \le \lambda_{\pi} \le \overline{\lambda}_{\pi} \quad \text{if } V_{\pi} > 0,
+\lambda_{\pi}^{\min} \le \lambda_{\pi} \le \lambda_{\pi}^{\max} \quad \text{if } V_{\pi} > 0,
 \qquad
-\max(\underline{\lambda}_{\pi}, 0) \le \lambda_{\pi} \le \overline{\lambda}_{\pi} \quad \text{if } V_{\pi} = 0
+\max(\lambda_{\pi}^{\min}, 0) \le \lambda_{\pi} \le \lambda_{\pi}^{\max} \quad \text{if } V_{\pi} = 0
 \tag{2.3}
 ```
 
@@ -347,7 +347,7 @@ Those of Problem 2, (2.1) to (2.3), with $\varepsilon_b = \bar{\varepsilon}_b$, 
 ```
 
 ```math
-\lambda_{\pi(k(b))} = \max \big( v_b, \; \underline{\lambda}_{\pi(k(b))} \big) + \bar{\varepsilon}_b \qquad \forall b \in \mathcal{D}^{*}
+\lambda_{\pi(k(b))} = \max \big( v_b, \; \lambda_{\pi(k(b))}^{\min} \big) + \bar{\varepsilon}_b \qquad \forall b \in \mathcal{D}^{*}
 \tag{3.2}
 ```
 
