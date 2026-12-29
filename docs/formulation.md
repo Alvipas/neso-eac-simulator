@@ -15,7 +15,9 @@ The programs that `clear(request, options)` solves, and the heuristics around th
 
 Symbols used by more than one problem. Each problem then lists what it uses and adds its own.
 
-**Conventions.** Sets are calligraphic capitals, parameters are Roman or Greek letters defined as data, and variables are $w, x, y, r, s, z, \theta, \lambda, \varepsilon$. A bar, as in $\bar{y}$, is a value found by an earlier problem. Volumes are in MW, prices in £/MW/h, windows in hours and money in £.
+**Constraint numbers** stand in the text above each formula, because GitHub does not draw them inside it.
+
+**Conventions.** Sets are calligraphic or Greek capitals (GitHub may draw the calligraphic ones as plain capitals; no other symbol uses those letters), parameters are Roman or Greek letters defined as data, and variables are $w, x, y, r, s, z, \theta, \lambda, \varepsilon$. A bar, as in $\bar{y}$, is a value found by an earlier problem. Volumes are in MW, prices in £/MW/h, windows in hours and money in £.
 
 ### Sets and indices
 
@@ -24,13 +26,14 @@ Symbols used by more than one problem. Each problem then lists what it uses and 
 | $p$ | product (DCL, DCH, DML, DMH, DRL, DRH, PQR, NQR, PBR, NBR, PSR, NSR) |
 | $k = (p, t) \in \mathcal{K}$ | product window: product $p$ in the window that starts at $t$ |
 | $\pi \in \Pi$ | price zone: one product window, or all the product windows of a linked window |
-| $\pi(k)$ | price zone of product window $k$ |
+| $\pi(k), \pi(b)$ | price zone of product window $k$, or of the product window of buy order $b$ |
 | $i \in \mathcal{B}$ | basket; $u(i)$ is its unit and $t(i)$ the start of its window |
 | $n$ | order within a basket; $n = 0$ is the parent |
 | $f \in \mathcal{F}$ | family: what is tied together, that is a single basket, a loop, or a flexible group (which may also be looped) |
 | $g \in \mathcal{G}$ | flexible group; $\mathcal{G}_f$ are those of family $f$ |
 | $e \in \mathcal{E}$ | block: baskets that are switched on by the same decision (see below) |
 | $e(i)$ | block of basket $i$ |
+| $f(e)$ | family of block $e$ |
 | $\mathcal{N}_e^{C}, \mathcal{N}_e^{S}$ | child orders and substitutable child orders of block $e$ |
 | $b \in \mathcal{D}$ | buy order; $k(b)$ is its product window |
 
@@ -67,6 +70,7 @@ $\mathcal{K}$, $\mathcal{B}$, $\mathcal{F}$, $\mathcal{G}$, $\mathcal{E}$, $\mat
 
 | Symbol | Meaning |
 |---|---|
+| $\mathcal{B}_k$ | baskets whose window starts at $t$, for $k = (p, t)$ |
 | $\mathcal{D}_k$ | buy orders for product window $k$ |
 | $\Phi$ | substitutable buy families; $\mathcal{D}_{\phi}$ are the buy orders of family $\phi \in \Phi$ |
 | $\Psi$ | joined buy families; $\mathcal{D}_{\psi}$ are the buy orders of family $\psi \in \Psi$ |
@@ -88,15 +92,12 @@ $h$, $a$, $C$, $d$, $v$ and $m$ from the nomenclature. $\lvert e \rvert$ is the 
 | $r_{gn}$ | $[0, 1]$ | share of child order $n$ common to the whole run of group $g$ |
 | $z_b$ | $[0, 1]$ | accepted share of buy order $b$ |
 
-The switch of a block is short for one of the two binary variables. The parent order is accepted when the switch is 1:
+The switch $X_e$ of a block is short for one of the two binary variables:
 
-```math
-X_e =
-\begin{cases}
-w_{f(e)} & e \in \mathcal{E}^{W} \\
-x_e & e \in \mathcal{E}^{F}
-\end{cases}
-```
+- $X_e = w_{f(e)}$ for the blocks in $\mathcal{E}^{W}$
+- $X_e = x_e$ for the blocks in $\mathcal{E}^{F}$
+
+The parent order is accepted when the switch is 1.
 
 So all the baskets of a loop share the variable $w_f$, which is what makes the loop all or nothing.
 
@@ -105,106 +106,121 @@ So all the baskets of a loop share the variable $w_f$, which is what makes the l
 Maximise welfare, the value of accepted buy orders minus the amount asked by accepted sell orders:
 
 ```math
-\max \; W = \sum_{b \in \mathcal{D}} h_b \, d_b \, v_b \, z_b
-- \sum_{e \in \mathcal{E}} \Big( C_{e0} \, X_e + \sum_{n \in \mathcal{N}_e^{C} \cup \mathcal{N}_e^{S}} C_{en} \, y_{en} \Big)
+\max \; W = W^{\text{buy}} - W^{\text{sell}}
+```
+
+```math
+W^{\text{buy}} = \sum_{b \in \mathcal{D}} h_b \, d_b \, v_b \, z_b
+```
+
+```math
+W^{\text{sell}} = \sum_{e \in \mathcal{E}} \Big( C_{e0} \, X_e + \sum_{n \ge 1} C_{en} \, y_{en} \Big)
 ```
 
 ### Constraints
 
-**Balance.** Sales equal purchases in every product window:
+**(1.1) Balance.** Sales equal purchases in every product window $k = (p, t)$. With accepted sales
 
 ```math
-\sum_{\substack{i \in \mathcal{B} \\ t(i) = t}} \Big( a_{i0p} \, X_{e(i)} + \sum_{n \ge 1} a_{inp} \, y_{e(i)n} \Big)
-= \sum_{b \in \mathcal{D}_k} d_b \, z_b
-\qquad \forall k = (p, t) \in \mathcal{K}
-\tag{1.1}
+S_k = \sum_{i \in \mathcal{B}_k} \Big( a_{i0p} \, X_{e(i)} + \sum_{n \ge 1} a_{inp} \, y_{e(i)n} \Big)
 ```
 
-**Child orders** need their parent, and substitutable ones share its capacity:
+the constraint is
 
 ```math
-y_{en} \le X_e \qquad \forall e \in \mathcal{E}, \; n \in \mathcal{N}_e^{C}
-\tag{1.2}
+S_k = \sum_{b \in \mathcal{D}_k} d_b \, z_b \quad \forall k \in \mathcal{K}
 ```
 
+**(1.2) Child orders** need their parent:
+
 ```math
-\sum_{n \in \mathcal{N}_e^{S}} y_{en} \le X_e \qquad \forall e \in \mathcal{E}
-\tag{1.3}
+y_{en} \le X_e \quad \forall e \in \mathcal{E}, \; n \in \mathcal{N}_e^{C}
 ```
 
-**One basket at a time** for each unit, across services. A loop counts once in each half hour:
+**(1.3) Substitutable child orders** share the capacity that their parent opens:
 
 ```math
-\sum_{X \in \Omega_{u\tau}} X \le 1 \qquad \forall u, \tau
-\tag{1.4}
+\sum_{n \in \mathcal{N}_e^{S}} y_{en} \le X_e \quad \forall e \in \mathcal{E}
 ```
 
-**Flexible groups** run once, for at least their minimum. Here $e^{-}$ is the block before $e$, and $x_{e^{-}} = 0$ for the first one:
+**(1.4) One basket at a time** for each unit, across services. A loop counts once in each half hour:
 
 ```math
-x_e \le w_f \qquad \forall f, \; g \in \mathcal{G}_f, \; e \in \mathcal{E}_g^{F}
-\tag{1.5}
+\sum_{X \in \Omega_{u\tau}} X \le 1 \quad \forall u, \tau
 ```
 
+**Flexible groups,** (1.5) to (1.8), run once, for at least their minimum. They hold for every group $g$ that is not taken whole, and $f$ is its family.
+
+**(1.5)** Windows are only accepted if the group is:
+
 ```math
-x_e - x_{e^{-}} \le s_e \qquad \forall g, \; e \in \mathcal{E}_g^{F}
-\tag{1.6}
+x_e \le w_f \quad \forall g, \; e \in \mathcal{E}_g^{F}
 ```
 
+**(1.6)** A run starts where a block is accepted and the block before it, $e^{-}$, is not. For the first block, $x_{e^{-}} = 0$:
+
 ```math
-\sum_{e \in \mathcal{E}_g^{F}} s_e \le w_f \qquad \forall f, \; g \in \mathcal{G}_f
-\tag{1.7}
+x_e - x_{e^{-}} \le s_e \quad \forall g, \; e \in \mathcal{E}_g^{F}
 ```
 
+**(1.7)** There is at most one run:
+
 ```math
-\sum_{e \in \mathcal{E}_g^{F}} \lvert e \rvert \, x_e \ge m_g \, w_f \qquad \forall f, \; g \in \mathcal{G}_f
-\tag{1.8}
+\sum_{e \in \mathcal{E}_g^{F}} s_e \le w_f \quad \forall g
 ```
 
-A run that starts at most once has no gaps, so (1.8) on the total length is enough for the minimum run.
-
-**Same volume in every window of a run.** The shares equal $r_{gn}$ where the group is on, and are zero elsewhere by (1.2) and (1.3):
+**(1.8)** It has at least the minimum number of windows. A run that starts at most once has no gaps, so its total length is enough:
 
 ```math
-r_{gn} + x_e - 1 \; \le \; y_{en} \; \le \; r_{gn}
-\qquad \forall g, \; e \in \mathcal{E}_g^{F}, \; n \in \mathcal{N}_e^{C} \cup \mathcal{N}_e^{S}
-\tag{1.9}
+\sum_{e \in \mathcal{E}_g^{F}} \lvert e \rvert \, x_e \ge m_g \, w_f \quad \forall g
 ```
 
-**Buy families.** In a substitutable family the shares add to at most 1, and a joined family has a single share:
+**(1.9) Same volume in every window of a run.** For every group $g$, block $e \in \mathcal{E}_g^{F}$ and child order $n$, the share equals $r_{gn}$ where the block is accepted. Elsewhere it is zero, by (1.2) and (1.3):
 
 ```math
-\sum_{b \in \mathcal{D}_{\phi}} z_b \le 1 \qquad \forall \phi \in \Phi
-\tag{1.10}
+y_{en} \le r_{gn}
 ```
 
 ```math
-z_b = z_{b'} \qquad \forall \psi \in \Psi, \; b, b' \in \mathcal{D}_{\psi}
-\tag{1.11}
+y_{en} \ge r_{gn} + x_e - 1
 ```
 
-**Linked windows** covered in part cannot be delivered:
+**(1.10) Substitutable buy orders.** The shares of a family add to at most 1:
 
 ```math
-X_e = 0 \qquad \forall e \in \mathcal{E}^{0}
-\tag{1.12}
+\sum_{b \in \mathcal{D}_{\phi}} z_b \le 1 \quad \forall \phi \in \Phi
 ```
 
-**Domains:**
+**(1.11) Joined buy orders.** A family has a single share:
 
 ```math
-w_f, \, x_e \in \lbrace 0, 1 \rbrace, \qquad s_e, \, y_{en}, \, r_{gn}, \, z_b \in [0, 1]
-\tag{1.13}
+z_b = z_{b'} \quad \forall \psi \in \Psi, \; b, b' \in \mathcal{D}_{\psi}
+```
+
+**(1.12) Linked windows** covered in part cannot be delivered:
+
+```math
+X_e = 0 \quad \forall e \in \mathcal{E}^{0}
+```
+
+**(1.13) Domains:**
+
+```math
+w_f, \, x_e \in \lbrace 0, 1 \rbrace
+```
+
+```math
+s_e, \, y_{en}, \, r_{gn}, \, z_b \in [0, 1]
 ```
 
 The code has no rows for (1.11) and (1.12): a joined family is one column, and a blocked switch has an upper bound of 0.
 
 ### Screening
 
-Child orders that can never add welfare are left out before solving. With $\hat{v}_k$ the highest buy price in product window $k$ (0 if none is positive), child order $n$ is dropped from block $e \in \mathcal{E}^{W}$ when
+Child orders that can never add welfare are left out before solving. With $\hat{v}_{p,t}$ the highest buy price in product window $(p, t)$ (0 if none is positive), child order $n$ is dropped from block $e \in \mathcal{E}^{W}$ when
 
 ```math
-C_{en} > \sum_{i \in e} h_i \sum_{p} a_{inp} \, \hat{v}_{(p, t(i))}
+C_{en} > \sum_{i \in e} h_i \sum_{p} a_{inp} \, \hat{v}_{p, t(i)}
 ```
 
 and from a flexible group when this holds in each of its windows. This is exact, not a heuristic: buy orders can be cut to any share, so rejecting such an order and cutting purchases by the same volume never lowers welfare. The exceptions are joined buy families, whose shares cannot be cut one window at a time. NESO's data has none.
@@ -220,18 +236,24 @@ $\Pi$, $\mathcal{B}$, $\mathcal{F}$, $\mathcal{G}$ and $\mathcal{D}$ from the no
 | Symbol | Meaning |
 |---|---|
 | $\mathcal{L}$ | sets of accepted basket orders $(i, n)$ that must not lose money together |
-| $\mathcal{D}^{\text{cap}}$ | accepted buy orders without paradoxical acceptance and with $v_b < \lambda_{\pi(k(b))}^{\max}$ |
+| $\Pi^{+}, \Pi^{0}$ | price zones where something clears, $V_{\pi} > 0$, and where nothing does |
+| $\mathcal{D}^{\text{cap}}$ | accepted buy orders without paradoxical acceptance and with $v_b < \lambda_{\pi(b)}^{\max}$ |
 
 $\mathcal{L}$ holds one set $\ell$ for each of these:
 
 1. **Family:** all accepted orders of a family. The surplus of a loop is pooled.
 2. **Child order:** each accepted child outside a flexible group, alone.
 3. **Child order over a run:** each accepted child of a flexible group, over all the windows of the run.
-4. **Ends of a run:** if the accepted blocks of group $g$ are $e_1, \dots, e_R$ in time order, all accepted orders of the first $j$ blocks, for every $j < R$ that leaves a run of at least $m_g$ windows; and the same for the last $j$ blocks:
+4. **Ends of a run:** let the accepted blocks of group $g$ be $e_1, \dots, e_R$ in time order. All accepted orders of the first $j$ blocks form a set, for every $j < R$ that leaves a long enough run:
 
 ```math
-\lbrace e_1, \dots, e_j \rbrace \;\; \text{and} \;\; \lbrace e_{R-j+1}, \dots, e_R \rbrace
-\qquad \text{with} \quad \sum_{\text{other blocks}} \lvert e \rvert \ge m_g
+\sum_{q = j+1}^{R} \lvert e_q \rvert \ge m_g
+```
+
+   and so do all accepted orders of the last $j$ blocks, for every $j < R$ with
+
+```math
+\sum_{q = 1}^{R-j} \lvert e_q \rvert \ge m_g
 ```
 
 Set 4 is not in NESO's documents. It was [found in its prices](replication.md#rules-found-in-the-data).
@@ -241,21 +263,25 @@ Set 4 is not in NESO's documents. It was [found in its prices](replication.md#ru
 | Symbol | Unit | Meaning |
 |---|---|---|
 | $\bar\rho_{in}$ | – | accepted share of order $n$ of basket $i$: $\bar X_{e(i)}$ for the parent, $\bar y_{e(i)n}$ for a child |
+| $\Lambda_{ip\pi}$ | 0 or 1 | 1 if product $p$ in the window of basket $i$ belongs to price zone $\pi$ |
 | $Q_{\ell\pi}$ | MW·h | accepted volume of set $\ell$ in price zone $\pi$ |
 | $A_{\ell}$ | £ | amount asked by set $\ell$ |
 | $V_{\pi}$ | MW·h | accepted volume in price zone $\pi$, rounded to 0.01 |
 | $\lambda_{\pi}^{\min}, \lambda_{\pi}^{\max}$ | £/MW/h | price limits |
+| $\kappa_b$ | £/MW/h | highest price that buy order $b$ may pay: the larger of $v_b$ and $\lambda_{\pi(b)}^{\min}$ |
 | $M$ | – | penalty factor, $10^4$ |
 | $\delta$ | – | small weight, $10^{-3}$ |
 
 ```math
-Q_{\ell\pi} = \sum_{(i,n) \in \ell} \; \sum_{p \,:\, \pi(p, t(i)) = \pi} h_i \, a_{inp} \, \bar{\rho}_{in},
-\qquad
-A_{\ell} = \sum_{(i,n) \in \ell} \; \sum_{p} h_i \, a_{inp} \, c_{inp} \, \bar{\rho}_{in}
+Q_{\ell\pi} = \sum_{(i,n) \in \ell} \sum_{p} \Lambda_{ip\pi} \, h_i \, a_{inp} \, \bar\rho_{in}
 ```
 
 ```math
-V_{\pi} = \sum_{i \in \mathcal{B}} \sum_{n} \; \sum_{p \,:\, \pi(p, t(i)) = \pi} h_i \, a_{inp} \, \bar{\rho}_{in}
+A_{\ell} = \sum_{(i,n) \in \ell} \sum_{p} h_i \, a_{inp} \, c_{inp} \, \bar\rho_{in}
+```
+
+```math
+V_{\pi} = \sum_{i \in \mathcal{B}} \sum_{n} \sum_{p} \Lambda_{ip\pi} \, h_i \, a_{inp} \, \bar\rho_{in}
 ```
 
 ### Variables
@@ -267,42 +293,52 @@ V_{\pi} = \sum_{i \in \mathcal{B}} \sum_{n} \; \sum_{p \,:\, \pi(p, t(i)) = \pi}
 
 ### Objective function
 
-Minimise procurement cost. The other terms price the zones where nothing clears as near zero as possible, and allow a buyer's limit to be broken only when nothing else works:
+Minimise procurement cost $P$. The other terms price the zones where nothing clears as near zero as possible, and allow a buyer's limit to be broken only when nothing else works:
 
 ```math
-\min \; \sum_{\pi \,:\, V_{\pi} > 0} V_{\pi} \, \lambda_{\pi}
-\; + \; \delta \sum_{\pi \,:\, V_{\pi} = 0} \lambda_{\pi}
-\; + \; M \sum_{b \in \mathcal{D}^{\text{cap}}} \big( V_{\pi(k(b))} + 1 \big) \, \varepsilon_b
+\min \; P + \delta \, P^{0} + M \, P^{\text{cap}}
+```
+
+```math
+P = \sum_{\pi \in \Pi^{+}} V_{\pi} \, \lambda_{\pi}
+```
+
+```math
+P^{0} = \sum_{\pi \in \Pi^{0}} \lambda_{\pi}
+```
+
+```math
+P^{\text{cap}} = \sum_{b \in \mathcal{D}^{\text{cap}}} ( V_{\pi(b)} + 1 ) \, \varepsilon_b
 ```
 
 ### Constraints
 
-**No accepted seller loses money:**
+**(2.1) No accepted seller loses money:**
 
 ```math
-\sum_{\pi \in \Pi} Q_{\ell\pi} \, \lambda_{\pi} \ge A_{\ell} \qquad \forall \ell \in \mathcal{L}
-\tag{2.1}
+\sum_{\pi \in \Pi} Q_{\ell\pi} \, \lambda_{\pi} \ge A_{\ell} \quad \forall \ell \in \mathcal{L}
 ```
 
-**Buyers that may not lose money:**
+**(2.2) Buyers that may not lose money:**
 
 ```math
-\lambda_{\pi(k(b))} - \varepsilon_b \le \max \big( v_b, \; \lambda_{\pi(k(b))}^{\min} \big) \qquad \forall b \in \mathcal{D}^{\text{cap}}
-\tag{2.2}
+\lambda_{\pi(b)} - \varepsilon_b \le \kappa_b \quad \forall b \in \mathcal{D}^{\text{cap}}
 ```
 
-**Price limits.** Zones where nothing clears are not priced below zero:
+**(2.3) Price limits.** Zones where nothing clears are not priced below zero:
 
 ```math
-\lambda_{\pi}^{\min} \le \lambda_{\pi} \le \lambda_{\pi}^{\max} \quad \text{if } V_{\pi} > 0,
-\qquad
-\max(\lambda_{\pi}^{\min}, 0) \le \lambda_{\pi} \le \lambda_{\pi}^{\max} \quad \text{if } V_{\pi} = 0
-\tag{2.3}
+\lambda_{\pi}^{\min} \le \lambda_{\pi} \le \lambda_{\pi}^{\max} \quad \forall \pi \in \Pi^{+}
 ```
 
 ```math
-\varepsilon_b \ge 0 \qquad \forall b \in \mathcal{D}^{\text{cap}}
-\tag{2.4}
+\max(\lambda_{\pi}^{\min}, 0) \le \lambda_{\pi} \le \lambda_{\pi}^{\max} \quad \forall \pi \in \Pi^{0}
+```
+
+**(2.4) Domains:**
+
+```math
+\varepsilon_b \ge 0 \quad \forall b \in \mathcal{D}^{\text{cap}}
 ```
 
 The code divides each row of (2.1) by its largest $Q_{\ell\pi}$, for numerical stability.
@@ -323,7 +359,7 @@ $\Pi$ and $\mathcal{L}$ as in Problem 2, and the constraints that hold with equa
 
 ### Parameters
 
-$Q$, $A$ and the limits of Problem 2, and its solution $\bar{\lambda}$, $\bar{\varepsilon}$.
+$Q$, $A$, $\kappa$ and the price limits of Problem 2, and its solution $\bar{\lambda}$, $\bar{\varepsilon}$.
 
 ### Variables
 
@@ -341,19 +377,22 @@ A linked window counts once, whatever its length.
 
 Those of Problem 2, (2.1) to (2.3), with $\varepsilon_b = \bar{\varepsilon}_b$, and:
 
-```math
-\sum_{\pi \in \Pi} Q_{\ell\pi} \, \lambda_{\pi} = A_{\ell} \qquad \forall \ell \in \mathcal{L}^{*}
-\tag{3.1}
-```
+**(3.1)** Sellers that exactly break even still do:
 
 ```math
-\lambda_{\pi(k(b))} = \max \big( v_b, \; \lambda_{\pi(k(b))}^{\min} \big) + \bar{\varepsilon}_b \qquad \forall b \in \mathcal{D}^{*}
-\tag{3.2}
+\sum_{\pi \in \Pi} Q_{\ell\pi} \, \lambda_{\pi} = A_{\ell} \quad \forall \ell \in \mathcal{L}^{*}
 ```
 
+**(3.2)** Buyers' limits that hold the price still do:
+
 ```math
-\lambda_{\pi} = \bar{\lambda}_{\pi} \qquad \forall \pi \in \Pi^{*}
-\tag{3.3}
+\lambda_{\pi(b)} = \kappa_b + \bar{\varepsilon}_b \quad \forall b \in \mathcal{D}^{*}
+```
+
+**(3.3)** Prices held at a limit stay there:
+
+```math
+\lambda_{\pi} = \bar{\lambda}_{\pi} \quad \forall \pi \in \Pi^{*}
 ```
 
 By complementary slackness, (3.1) to (3.3) describe exactly the prices of minimum cost, without a constraint on the cost itself, which is badly scaled. If the quadratic program fails, the prices of Problem 2 are kept.
@@ -368,7 +407,7 @@ Those of Problem 1, and:
 
 | Symbol | Meaning |
 |---|---|
-| $\mathcal{C}$ | conflicts found so far |
+| $\Gamma$ | conflicts found so far |
 | $b_c$ | buy order whose limit was broken in conflict $c$ |
 | $\Omega_c$ | distinct accepted switches $X_e$ that pushed the price up in conflict $c$ (see [heuristic 5](#75-price-cuts)) |
 
@@ -388,17 +427,17 @@ That of Problem 1.
 
 (1.1) to (1.13), and:
 
-```math
-z_{b_c} \le \theta_c \qquad \forall c \in \mathcal{C}
-\tag{4.1}
-```
+**(4.1)** $\theta_c$ is 1 if the buy order is accepted at all:
 
 ```math
-\sum_{X \in \Omega_c} X + \theta_c \le \lvert \Omega_c \rvert \qquad \forall c \in \mathcal{C}
-\tag{4.2}
+z_{b_c} \le \theta_c \quad \forall c \in \Gamma
 ```
 
-The buy order and all the baskets of the conflict can no longer be accepted together.
+**(4.2)** Not everything in the conflict can be accepted together:
+
+```math
+\sum_{X \in \Omega_c} X + \theta_c \le \lvert \Omega_c \rvert \quad \forall c \in \Gamma
+```
 
 ## 6. Problem 5: restricted volumes
 
@@ -429,9 +468,10 @@ That of Problem 1.
 
 Those of the full problem, and:
 
+**(5.1)** Held choices keep their value:
+
 ```math
-\chi_j = \hat{\chi}_j \qquad \forall j \in \mathcal{J}^{\text{hold}}
-\tag{5.1}
+\chi_j = \hat{\chi}_j \quad \forall j \in \mathcal{J}^{\text{hold}}
 ```
 
 Every solution is valid for the full problem, so its welfare is a lower bound. The upper bound always comes from the full problem.
@@ -454,14 +494,8 @@ where $\gamma$ is the option `gap` (0 by default). The response reports $(\overl
 
 1. Solve the relaxation of the problem, with every $\chi_j \in [0, 1]$. Call its solution $\tilde{\chi}$.
 2. Solve Problem 5 for at most $0.15 T$, holding the choices that the relaxation has already settled:
-
-```math
-\hat{\chi}_j =
-\begin{cases}
-0 & \tilde{\chi}_j < 10^{-6} \\
-1 & \tilde{\chi}_j > 1 - 10^{-6}
-\end{cases}
-```
+   - $\hat{\chi}_j = 0$ if $\tilde{\chi}_j < 10^{-6}$
+   - $\hat{\chi}_j = 1$ if $\tilde{\chi}_j > 1 - 10^{-6}$
 
 The others are free. If no solution is found, start from rejecting everything.
 
@@ -501,7 +535,7 @@ What-if runs use it so that solver noise does not look like an effect of the off
 
 ### 7.5 Price cuts
 
-When $\varepsilon_b > 0.005$ for some $b \in \mathcal{D}^{\text{cap}}$, find the baskets that forced the price. Start from the price zone $\pi(k(b))$. Take every row of (2.1) with a shadow price other than zero that shares a price zone with those reached so far, add the zones and the family of that row, and repeat until nothing is added. The accepted switches of those families are $\Omega_c$.
+When $\varepsilon_b > 0.005$ for some $b \in \mathcal{D}^{\text{cap}}$, find the baskets that forced the price. Start from the price zone $\pi(b)$. Take every row of (2.1) with a shadow price other than zero that shares a price zone with those reached so far, add the zones and the family of that row, and repeat until nothing is added. The accepted switches of those families are $\Omega_c$.
 
 Add the cut, solve Problem 4 with limit $\max(T / 4, 1)$, and solve Problems 2 and 3 again. Repeat until no limit is broken, or for `max_price_cuts` rounds (20). If a limit is still broken then, the response says so in `notes`.
 
@@ -512,18 +546,14 @@ This is a repair and not exact. A cut also rules out combinations with the same 
 **Prices** round up to the penny, also below zero:
 
 ```math
-\lambda^{\text{final}}_{\pi} = \frac{\lceil 100 \, \lambda_{\pi} \rceil}{100}
+\lambda_{\pi}^{\text{final}} = \frac{\lceil 100 \, \lambda_{\pi} \rceil}{100}
 ```
 
-**Sales.** Parent orders, and children accepted in full, keep their volume. Other children round to the nearest MW, and substitutable children down:
+**Sales.** The volume $q_{inp}$ sold by an order depends on its type:
 
-```math
-q_{inp} =
-\begin{cases}
-\big\lfloor a_{inp} \, \bar{\rho}_{in} + \tfrac{1}{2} \big\rfloor & \text{child order} \\
-\big\lfloor a_{inp} \, \bar{\rho}_{in} \big\rfloor & \text{substitutable child order}
-\end{cases}
-```
+- Parent orders, and children accepted in full: all of $a_{inp}$.
+- Child orders: $a_{inp} \bar\rho_{in}$ to the nearest MW, with halves up.
+- Substitutable child orders: $a_{inp} \bar\rho_{in}$ down to a whole MW.
 
 **Purchases** first round to the nearest MW. In each product window, the difference from rounded sales is then taken off the accepted buy orders with the lowest price, or added to those with the highest price that still have room. What does not fit goes to the buy order with the lowest price, beyond its volume.
 
