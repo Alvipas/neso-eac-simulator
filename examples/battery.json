@@ -1,0 +1,482 @@
+[
+ {
+  "id": "ex-resp-1",
+  "unit": "EXAMPLE-BESS",
+  "service": "Response",
+  "start": "2026-12-14T23:00:00Z",
+  "end": "2026-12-15T03:00:00Z",
+  "orders": [
+   {
+    "id": "ex-resp-1-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 0,
+      "price": 0
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-1-dc",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 50,
+      "price": 0.5
+     },
+     {
+      "product": "DCH",
+      "mw": 50,
+      "price": 0.5
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-1-dm",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DML",
+      "mw": 50,
+      "price": 1.0
+     },
+     {
+      "product": "DMH",
+      "mw": 50,
+      "price": 1.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-resp-2",
+  "unit": "EXAMPLE-BESS",
+  "service": "Response",
+  "start": "2026-12-15T03:00:00Z",
+  "end": "2026-12-15T07:00:00Z",
+  "orders": [
+   {
+    "id": "ex-resp-2-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 0,
+      "price": 0
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-2-dc",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 50,
+      "price": 0.5
+     },
+     {
+      "product": "DCH",
+      "mw": 50,
+      "price": 0.5
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-2-dm",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DML",
+      "mw": 50,
+      "price": 1.0
+     },
+     {
+      "product": "DMH",
+      "mw": 50,
+      "price": 1.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-resp-3",
+  "unit": "EXAMPLE-BESS",
+  "service": "Response",
+  "start": "2026-12-15T07:00:00Z",
+  "end": "2026-12-15T11:00:00Z",
+  "orders": [
+   {
+    "id": "ex-resp-3-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 0,
+      "price": 0
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-3-dc",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 50,
+      "price": 0.5
+     },
+     {
+      "product": "DCH",
+      "mw": 50,
+      "price": 0.5
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-3-dm",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DML",
+      "mw": 50,
+      "price": 1.0
+     },
+     {
+      "product": "DMH",
+      "mw": 50,
+      "price": 1.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-resp-4",
+  "unit": "EXAMPLE-BESS",
+  "service": "Response",
+  "start": "2026-12-15T11:00:00Z",
+  "end": "2026-12-15T15:00:00Z",
+  "orders": [
+   {
+    "id": "ex-resp-4-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 0,
+      "price": 0
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-4-dc",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 50,
+      "price": 0.5
+     },
+     {
+      "product": "DCH",
+      "mw": 50,
+      "price": 0.5
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-4-dm",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DML",
+      "mw": 50,
+      "price": 1.0
+     },
+     {
+      "product": "DMH",
+      "mw": 50,
+      "price": 1.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-resp-5",
+  "unit": "EXAMPLE-BESS",
+  "service": "Response",
+  "start": "2026-12-15T15:00:00Z",
+  "end": "2026-12-15T19:00:00Z",
+  "orders": [
+   {
+    "id": "ex-resp-5-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 0,
+      "price": 0
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-5-dc",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 50,
+      "price": 0.5
+     },
+     {
+      "product": "DCH",
+      "mw": 50,
+      "price": 0.5
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-5-dm",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DML",
+      "mw": 50,
+      "price": 1.0
+     },
+     {
+      "product": "DMH",
+      "mw": 50,
+      "price": 1.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-resp-6",
+  "unit": "EXAMPLE-BESS",
+  "service": "Response",
+  "start": "2026-12-15T19:00:00Z",
+  "end": "2026-12-15T23:00:00Z",
+  "orders": [
+   {
+    "id": "ex-resp-6-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 0,
+      "price": 0
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-6-dc",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DCL",
+      "mw": 50,
+      "price": 0.5
+     },
+     {
+      "product": "DCH",
+      "mw": 50,
+      "price": 0.5
+     }
+    ]
+   },
+   {
+    "id": "ex-resp-6-dm",
+    "type": "SUBSTITUTABLECHILD",
+    "legs": [
+     {
+      "product": "DML",
+      "mw": 50,
+      "price": 1.0
+     },
+     {
+      "product": "DMH",
+      "mw": 50,
+      "price": 1.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-qr-1",
+  "unit": "EXAMPLE-BESS",
+  "service": "Quick Reserve",
+  "start": "2026-12-15T15:00:00Z",
+  "end": "2026-12-15T15:30:00Z",
+  "loop_family": "ex-evening",
+  "orders": [
+   {
+    "id": "ex-qr-1-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "PQR",
+      "mw": 50,
+      "price": 3.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-qr-2",
+  "unit": "EXAMPLE-BESS",
+  "service": "Quick Reserve",
+  "start": "2026-12-15T15:30:00Z",
+  "end": "2026-12-15T16:00:00Z",
+  "loop_family": "ex-evening",
+  "orders": [
+   {
+    "id": "ex-qr-2-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "PQR",
+      "mw": 50,
+      "price": 3.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-qr-3",
+  "unit": "EXAMPLE-BESS",
+  "service": "Quick Reserve",
+  "start": "2026-12-15T16:00:00Z",
+  "end": "2026-12-15T16:30:00Z",
+  "loop_family": "ex-evening",
+  "orders": [
+   {
+    "id": "ex-qr-3-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "PQR",
+      "mw": 50,
+      "price": 3.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-qr-4",
+  "unit": "EXAMPLE-BESS",
+  "service": "Quick Reserve",
+  "start": "2026-12-15T16:30:00Z",
+  "end": "2026-12-15T17:00:00Z",
+  "loop_family": "ex-evening",
+  "orders": [
+   {
+    "id": "ex-qr-4-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "PQR",
+      "mw": 50,
+      "price": 3.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-qr-5",
+  "unit": "EXAMPLE-BESS",
+  "service": "Quick Reserve",
+  "start": "2026-12-15T17:00:00Z",
+  "end": "2026-12-15T17:30:00Z",
+  "loop_family": "ex-evening",
+  "orders": [
+   {
+    "id": "ex-qr-5-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "PQR",
+      "mw": 50,
+      "price": 3.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-qr-6",
+  "unit": "EXAMPLE-BESS",
+  "service": "Quick Reserve",
+  "start": "2026-12-15T17:30:00Z",
+  "end": "2026-12-15T18:00:00Z",
+  "loop_family": "ex-evening",
+  "orders": [
+   {
+    "id": "ex-qr-6-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "PQR",
+      "mw": 50,
+      "price": 3.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-qr-7",
+  "unit": "EXAMPLE-BESS",
+  "service": "Quick Reserve",
+  "start": "2026-12-15T18:00:00Z",
+  "end": "2026-12-15T18:30:00Z",
+  "loop_family": "ex-evening",
+  "orders": [
+   {
+    "id": "ex-qr-7-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "PQR",
+      "mw": 50,
+      "price": 3.0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ex-qr-8",
+  "unit": "EXAMPLE-BESS",
+  "service": "Quick Reserve",
+  "start": "2026-12-15T18:30:00Z",
+  "end": "2026-12-15T19:00:00Z",
+  "loop_family": "ex-evening",
+  "orders": [
+   {
+    "id": "ex-qr-8-p",
+    "type": "PARENT",
+    "legs": [
+     {
+      "product": "PQR",
+      "mw": 50,
+      "price": 3.0
+     }
+    ]
+   }
+  ]
+ }
+]
