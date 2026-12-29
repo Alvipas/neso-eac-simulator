@@ -1,0 +1,25 @@
+[project]
+name = "neso-eac-simulator"
+version = "0.1.0"
+description = "Clears NESO day-ahead ancillary service auctions (EAC) and simulates offers in past ones"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["highspy>=1.10", "numpy>=1.26", "pydantic>=2.7", "tzdata; sys_platform == 'win32'"]
+
+[project.scripts]
+eac = "eac.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/eac"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: clears a whole real auction (minutes); run with -m slow"]
+addopts = "-m 'not slow'"
