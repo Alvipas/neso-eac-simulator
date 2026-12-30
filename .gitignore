@@ -8,3 +8,5 @@ data/
 !src/eac/data/
 # Plans and designs stay local.
 plans/
+# Single runs of an experiment; the collected results are committed.
+experiments/runs/

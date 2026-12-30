@@ -20,9 +20,11 @@ uv run eac request 2026-12-15 --out auction.json           # the same auction as
 uv run eac clear auction.json --out result.json            # accepted, rejected, prices
 uv run eac replay 2026-12-01 --to 2026-12-07               # check the engine against NESO's results (seconds)
 uv run eac replay 2026-12-15 --full                        # the same, clearing from the raw offers (minutes)
-uv run eac simulate 2026-12-15 --offers examples/battery.json
+uv run eac simulate 2026-12-15 --offers examples/battery.json            # what your offers would have won (half a minute)
 uv run eac sweep 2026-12-15 --offers examples/battery.json --shifts -2 0 2 5
 ```
+
+`simulate` and `sweep` start from NESO's published result and only reconsider what your offer can affect ([how](docs/single-offer.md)). `--full` clears the whole auction again instead, in about five minutes.
 
 `--remove UNIT` takes a unit's real offers out, to replace them with yours. The day is the EFA day, from 23:00 the evening before.
 
@@ -55,8 +57,10 @@ What that means for a simulation, and what is still unexplained: [docs/replicati
 | [market-rules.md](docs/market-rules.md) | the auction's rules, and which are documented by NESO |
 | [engine.md](docs/engine.md) | how the clearing is computed |
 | [formulation.md](docs/formulation.md) | the optimisation problems in full, and the heuristics |
+| [single-offer.md](docs/single-offer.md) | simulating one offer in half a minute, and how reliable it is |
 | [replication.md](docs/replication.md) | how it compares with NESO's results, and the open questions |
 | [data.md](docs/data.md) | NESO's files: what the columns mean, and their gaps |
+| [experiments](experiments/README.md) | the fixed set of offers that a faster method is judged on |
 
 ## Tests
 

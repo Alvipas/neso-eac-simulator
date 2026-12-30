@@ -1,6 +1,6 @@
 # Mathematical formulation
 
-The programs that `clear(request, options)` solves, and the heuristics around them. It describes the code in [`volumes.py`](../src/eac/engine/volumes.py), [`prices.py`](../src/eac/engine/prices.py), [`result.py`](../src/eac/engine/result.py) and [`clear.py`](../src/eac/engine/clear.py). Where each rule comes from is in [market-rules.md](market-rules.md).
+The programs that `clear(request, options)` and the quick simulation solve, and the heuristics around them. It describes the code in [`volumes.py`](../src/eac/engine/volumes.py), [`prices.py`](../src/eac/engine/prices.py), [`result.py`](../src/eac/engine/result.py), [`clear.py`](../src/eac/engine/clear.py) and [`local.py`](../src/eac/engine/local.py). Where each rule comes from is in [market-rules.md](market-rules.md).
 
 - [Solution strategy](#solution-strategy)
 - [Where the problems come from](#where-the-problems-come-from)
@@ -25,8 +25,10 @@ Volumes first, then prices, then rounding. Most of the time goes to the volumes;
 | 3 | Problem 5, many times: [one stretch of the day after another](#73-improvement-by-stretches-of-the-day) | only if step 2 did not prove the optimum | until $T$ |
 | 4 | Problem 2: the cheapest prices for the accepted orders | once volumes are final | under a second |
 | 5 | Problem 3: the flattest of the equally cheap prices | always, right after step 4 | under a second |
-| 6 | Problem 4: volumes again, with the conflict [ruled out](#75-price-cuts), by steps 1 to 3; then steps 4 and 5 | only if step 4 had to break a buyer's limit; at most 20 rounds | up to $T / 4$ a round |
+| 6 | Problem 4: volumes again, with the conflict [ruled out](#76-price-cuts), by steps 1 to 3; then steps 4 and 5 | only if step 4 had to break a buyer's limit; at most 20 rounds | up to $T / 4$ a round |
 | 7 | [Rounding](#8-rounding) and rejection codes | always, at the end | under a second |
+
+The [quick simulation](#75-one-change-to-a-known-auction) of an offer replaces steps 1 to 3 with a few runs of Problem 5 that start from NESO's published result. Steps 4, 5 and 7 are the same.
 
 So a normal clearing solves Problems 1, 2 and 3 once each, with Problem 5 as the tool that makes Problem 1 fast enough. No real auction tested has needed Problem 4.
 
@@ -531,7 +533,7 @@ Every solution is valid for the full problem, so its welfare is a lower bound. T
 
 An auction from 2026 has about 12,000 binary variables, and HiGHS does not prove the optimum of Problem 1 in two minutes. The heuristics find good volumes in that time. Problems 2 and 3 are solved exactly, in about 0.1 seconds.
 
-The order is: 7.1, 7.2, 7.3 until the time is up, then Problems 2 and 3. If a buyer's limit is broken, 7.5 and again from 7.1.
+The order is: 7.1, 7.2, 7.3 until the time is up, then Problems 2 and 3. If a buyer's limit is broken, 7.6 and again from 7.1. The quick simulation follows 7.5 instead.
 
 It stops early when the full problem is solved, or when the bound $\overline{W}$ and the welfare $W$ of the best solution meet:
 
@@ -584,7 +586,39 @@ What-if runs use it so that solver noise does not look like an effect of the off
 3. Unless both are proven optimal, clear the auction as it was again, starting from $R_1$, with limit $T / 2$. If its welfare is above that of $R_0$, it replaces $R_0$.
 4. Compare $R_1$ with $R_0$.
 
-### 7.5 Price cuts
+### 7.5 One change to a known auction
+
+The quick simulation (`quick.simulate`) knows the result of the auction without the offer: NESO published it. It never solves Problem 1 whole. Let $\mathcal{J}^{\text{own}}$ be the binary variables of the offer's baskets, and $T$ the time limit, 25 seconds by default.
+
+**Known solution.** Hold every $\chi_j$ at the published choice, with $\chi_j = 0$ for the offer, and solve for the shares. A choice that breaks a constraint of Problem 1 is left free.
+
+**Ties.** While searching, keeping a published choice is worth £0.002 per MW·h. It decides nothing but ties, and reported welfare does not include it.
+
+**Cost of changing a choice.** Solve the relaxation of Problem 1, with every $\chi_j \in [0, 1]$. It takes under a second, and gives the value $\tilde{\chi}_j$ and the reduced cost $\rho_j$ of each choice. Forcing $\chi_j$ away from $\tilde{\chi}_j$ costs at least $\lvert \rho_j \rvert$ of the relaxation's welfare, which is also the bound $\overline{W}$.
+
+**One improvement** of the best solution $\chi^{\text{best}}$ with $n$ free choices:
+
+1. Rank the choices. First those where the relaxation disagrees with the best solution, and then by $\lvert \rho_j \rvert$, smallest first.
+2. Solve Problem 5 with $\mathcal{J}^{\text{own}}$ and the first $n$ free, and the rest held at $\chi^{\text{best}}_j$.
+3. Keep the result if it is better.
+
+A phase of length $\tau$ makes these improvements in turn:
+
+| Free choices | Taken from | At most |
+|---|---|---|
+| 400 | the whole day | $0.2 \tau$ |
+| 1,000 | the whole day | $0.5 \tau$ |
+| 1,000 each | stretches of 8 hours that touch the offer, one every 4 hours | $0.15 \tau$ each, until $\tau$ |
+
+**The simulation** has three phases:
+
+1. Without the offer, from the known solution, for $0.2 T$. The result is $R_0$.
+2. With the offer free, from $R_0$, for $0.65 T$. The result is $R_1$.
+3. Without the offer again, from the choices of $R_1$, for $0.15 T$. If it is better than $R_0$, it replaces it.
+
+Then Problems 2 and 3 give the prices of both, and the report compares $R_1$ with $R_0$. A unit that is taken out works the same way, with its variables held at 0 in phase 2.
+
+### 7.6 Price cuts
 
 When $\varepsilon_b > 0.005$ for some $b \in \mathcal{D}^{\text{cap}}$, find the baskets that forced the price. Start from the price zone $\pi(b)$. Take every row of (2.1) with a shadow price other than zero that shares a price zone with those reached so far, add the zones and the family of that row, and repeat until nothing is added. The accepted switches of those families are $\Omega_c$.
 

@@ -16,6 +16,16 @@ INF = highspy.kHighsInf
 FIRST_SHARE = 0.3  # part of the time limit spent on the whole problem at once
 
 
+def status_of(value: float, bound: float, gap: float, finished: bool) -> str:
+    """`optimal` only when it is proven, `gap` when the search ended because the requested gap was reached."""
+    miss = bound - value
+    if miss <= max(1e-4, 1e-9 * abs(value)) or (finished and gap == 0):
+        return "optimal"
+    if finished or miss <= gap * abs(value):
+        return "gap"
+    return "time_limit"
+
+
 @dataclass
 class Volumes:
     """Accepted shares, by order id."""
@@ -254,8 +264,7 @@ class VolumeModel:
         if not done:
             x = self._improve(h, x, bound, gap, t0 + time_limit)
         value = float(np.dot(self.cost, x))
-        done = done or bound - value <= max(1e-4, gap * abs(value))
-        return self.read(x, bound, "optimal" if done else "time_limit")
+        return self.read(x, bound, status_of(value, bound, gap, done))
 
     def _from_shares(self, h: highspy.Highs, shares: dict[str, float]) -> np.ndarray:
         """The best solution with the same baskets switched on."""

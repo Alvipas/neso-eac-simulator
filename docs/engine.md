@@ -32,4 +32,6 @@ The linear program minimises procurement cost. Its shadow prices tell which cons
 
 ## What-if runs
 
-`simulate` clears the auction as it was, then with the change starting from that solution, then as it was again starting from the changed one, and keeps the better of the two baselines. Without this, two runs of a large auction differ by more than most offers would cause. It takes about two and a half times the time limit.
+**Quick (the default).** `quick.simulate` starts from NESO's published result and decides again only the offer and the choices that cost little to change ([`local.py`](../src/eac/engine/local.py)). It takes about half a minute. How it works and how close it comes: [single-offer.md](single-offer.md).
+
+**Full (`--full`).** `simulate` clears the auction as it was, then with the change starting from that solution, then as it was again starting from the changed one, and keeps the better of the two baselines. Without this, two runs of a large auction differ by more than most offers would cause. It takes about two and a half times the time limit.

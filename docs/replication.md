@@ -31,7 +31,7 @@ Welfare was never more than £15 below NESO's, on totals of £0.04 to 10.6 milli
 **Why prices differ when welfare does not.** Large auctions have many solutions of almost equal worth, and a parent order taken here or there moves a price by pounds. NESO's own algorithm keeps the first of equal solutions it finds, and stops at a time limit. So:
 
 - Trust totals, and a unit's volume and revenue, more than one half hour's price.
-- In a what-if run, trust the result of your own unit most. The example battery's revenue came out within about 2% between runs, while many other prices moved by pounds in both directions. `welfare_tolerance` in the report is how much welfare the solver may have left on the table: effects smaller than that are not reliable.
+- In a what-if run, trust the result of your own unit most, but check the period. On 40 test offers, two runs from different starting points agreed on the volume within 5% for 22 of the 23 that sold something up to February 2026, and for only 3 of 11 since April 2026. An offer that is taken whole or not at all can flip between the two ([experiments](../experiments/README.md)). `welfare_tolerance` in the report is how much welfare the solver may have left on the table: effects smaller than that are not reliable.
 
 ## Rules found in the data
 

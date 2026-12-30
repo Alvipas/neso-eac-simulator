@@ -26,6 +26,10 @@ class Published:
     buy_mw: dict[str, float]
     reason: dict[tuple[str, str], int | None]      # order, product -> rejection code
 
+    def accepted(self) -> dict[str, float]:
+        """Order -> accepted share, without the rejected."""
+        return {o: r for o, r in self.sell_ratio.items() if r > 0}
+
 
 def _id(v) -> str | None:
     return None if v is None else str(v)

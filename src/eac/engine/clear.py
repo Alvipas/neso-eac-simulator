@@ -5,11 +5,11 @@ import time
 from collections import defaultdict
 
 from .book import Book
-from .prices import solve_prices
+from .prices import Prices, solve_prices
 from .result import (buy_results, order_results, price_results, reasons, round_purchases, round_price,
                      round_sales)
 from .schema import Options, Request, Response, SolverInfo
-from .volumes import VolumeModel
+from .volumes import VolumeModel, Volumes
 
 
 def clear(request: Request | dict, options: Options | dict | None = None,
@@ -43,6 +43,11 @@ def clear(request: Request | dict, options: Options | dict | None = None,
         notes.append("prices above the limit of buy orders that may not lose money: "
                      + ", ".join(b for b, _ in prices.conflicts))
 
+    return respond(book, vol, prices, notes, cuts, time.perf_counter() - t0)
+
+
+def respond(book: Book, vol: Volumes, prices: Prices, notes: list[str], cuts: int, seconds: float) -> Response:
+    """Round, explain the rejections and put the answer together."""
     mw = round_sales(book, vol.sell)
     cleared: dict = defaultdict(float)
     for b in book.baskets:
@@ -53,10 +58,10 @@ def clear(request: Request | dict, options: Options | dict | None = None,
     final = {k: round_price(p) for k, p in prices.price.items()}
     accepted, rejected = order_results(book, vol.sell, mw, reasons(book, vol.sell, final))
     return Response(
-        auction_id=req.auction_id, prices=price_results(book, final, cleared), accepted=accepted,
+        auction_id=book.req.auction_id, prices=price_results(book, final, cleared), accepted=accepted,
         rejected=rejected, buy_orders=buy_results(book, vol.buy, bought), notes=notes,
         solver=SolverInfo(
             status=vol.status, welfare=round(vol.welfare, 2), bound=round(vol.bound, 2),
             gap=max(0.0, (vol.bound - vol.welfare) / max(1.0, abs(vol.welfare))),
             procurement_cost=round(sum(final[k] * q * book.hours[k] for k, q in cleared.items()), 2),
-            price_cuts=cuts, seconds=round(time.perf_counter() - t0, 2)))
+            price_cuts=cuts, seconds=round(seconds, 2)))

@@ -28,9 +28,9 @@ def _write(data, path: str | None) -> None:
         Path(path).write_text(text + "\n", encoding="utf-8")
 
 
-def _options(a):
+def _options(a, seconds: float = 120.0):
     from .engine import Options
-    return Options(time_limit=a.time_limit, gap=a.gap, threads=a.threads)
+    return Options(time_limit=a.time_limit or seconds, gap=a.gap, threads=a.threads)
 
 
 def _auction(a, day: date):
@@ -98,16 +98,24 @@ def replay_(a) -> None:
 
 def simulate_(a) -> None:
     from .engine import Request
-    from .simulate import simulate
-    req = Request.model_validate(_auction(a, a.day)[0])
-    _write(simulate(req, _read(a.offers) if a.offers else [], a.remove or [], _options(a)), a.out)
+    from .simulate import quick, simulate
+    data, pub = _auction(a, a.day)
+    req, offers, gone = Request.model_validate(data), _read(a.offers) if a.offers else [], a.remove or []
+    if a.full:
+        _write(simulate(req, offers, gone, _options(a)), a.out)
+    else:
+        _write(quick.simulate(req, pub.accepted(), offers, gone, _options(a, quick.SECONDS)), a.out)
 
 
 def sweep_(a) -> None:
     from .engine import Request
-    from .simulate import sweep
-    req = Request.model_validate(_auction(a, a.day)[0])
-    _write(sweep(req, _read(a.offers), a.shifts, a.remove or [], _options(a)), a.out)
+    from .simulate import quick, sweep
+    data, pub = _auction(a, a.day)
+    req, offers, gone = Request.model_validate(data), _read(a.offers), a.remove or []
+    if a.full:
+        _write(sweep(req, offers, a.shifts, gone, _options(a)), a.out)
+    else:
+        _write(quick.sweep(req, pub.accepted(), offers, a.shifts, gone, _options(a, quick.SECONDS)), a.out)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -124,7 +132,7 @@ def main(argv: list[str] | None = None) -> None:
         if to:
             p.add_argument("--to", type=date.fromisoformat, help="last day of a range")
         if solver:
-            p.add_argument("--time-limit", type=float, default=120.0, help="seconds (120)")
+            p.add_argument("--time-limit", type=float, help="solver seconds (120; quick simulations 25)")
             p.add_argument("--gap", type=float, default=0.0, help="stop at this relative gap (0)")
             p.add_argument("--threads", type=int, default=0, help="0: let the solver choose")
         p.add_argument("--out", help="write here instead of the screen (.gz to compress)")
@@ -140,6 +148,8 @@ def main(argv: list[str] | None = None) -> None:
                             ("sweep", sweep_, "the same offers at several price levels")):
         p = command(name, run, text, solver=True)
         p.add_argument("--offers", required=name == "sweep", help="JSON file with a list of baskets")
+        p.add_argument("--full", action="store_true",
+                       help="clear the whole auction again (minutes) instead of starting from NESO's result")
         p.add_argument("--remove", action="append", metavar="UNIT", help="take this unit's own offers out (repeatable)")
         if name == "sweep":
             p.add_argument("--shifts", type=float, nargs="+", required=True, help="GBP/MW/h added to every price")
