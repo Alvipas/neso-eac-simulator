@@ -40,7 +40,7 @@ def run(case: dict) -> str:
         known = json.loads(start.read_text(encoding="utf-8"))
     else:
         unit, add = UNIT, baskets(case, date.fromisoformat(case["day"]))
-        known = {o: r for o, r in pub.sell_ratio.items() if r > 0}
+        known = pub.accepted()
     t = time.perf_counter()
     both, before, after, steps = quick._run(req, known, add, (), QUICK, False)
     out = {**outcome(both, after, unit), "seconds": round(time.perf_counter() - t, 1),

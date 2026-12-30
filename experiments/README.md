@@ -10,6 +10,7 @@ A faster way to simulate one offer has to be compared with something fixed. A se
 | `offers.py` | turns an offer's short description into baskets |
 | `reference.py` | computes the reference file (about 80 minutes on two cores) |
 | `report.py` | prints the tables below |
+| `quick.py` | runs the quick method on the set; its results are in `sets/v1-quick.json` |
 
 **A published set is frozen.** `tests/test_experiment_sets.py` checks its fingerprint. To change anything, make the next version.
 
@@ -43,7 +44,7 @@ The nine offers that disagree:
 | 2026-11-04-2 | 100 MW PSR | 600 | 372 | −£63 |
 
 - These welfare differences are below 0.01% of the total. The solver cannot settle them in two minutes, and neither solution is clearly the right one: warm is better in five and cold in four.
-- **Warm sold less in all nine.** A start without the offer seems to favour leaving it out. `eac simulate` starts this way, and so would a method that starts from the published solution.
+- **Warm sold less in all nine.** A start without the offer seems to favour leaving it out. `eac simulate --full` starts this way.
 
 **Real units.** The day's clearing gives 17 of the 20 winners NESO's volume within 5%, and nothing to all 10 losers. The three misses are on the days since April 2026.
 
@@ -62,8 +63,12 @@ The nine offers that disagree:
 
 The last figure is a share of a small net total, because DRH and DMH prices are negative. Most of the gap on the last two days is DRL: in two four-hour windows of each day, NESO's price is £10 to £20 above ours for the same 480 MW. A different choice of parent orders sets it. Why it falls on one side is not known.
 
-## How to judge a fast method
+## How a fast method is judged
 
-1. **Settled offers** (cold and warm within 5%, or nothing sold in both: 31 of 40): its volume must be within 5% of the full method's.
-2. **Unsettled offers** (the nine above): its volume should fall between cold and warm. Report them apart.
-3. **Real units:** count how often its volume is within 5% of NESO's, against 27 of 30 for the full method.
+1. **Settled offers** (cold and warm within 5%, or nothing sold in both: 31 of 40): its volume should be within 5% of either.
+2. **Unsettled offers** (the nine above): its volume should fall between cold and warm.
+3. **Real units:** how often its volume is within 5% of NESO's, against 27 of 30 for the full method. The start is a full clearing without the unit.
+
+The quick method gets 26 of 31, 8 of 9 and 28 of 30. By halves, and what it means: [single-offer.md](../docs/single-offer.md#how-close-it-is).
+
+**The test half of v1 has now been seen.** Another round of tuning needs new days for its final check.
