@@ -58,3 +58,10 @@ def test_large_auctions_are_near_optimal(name):
     res = clear(req, {"time_limit": 120})
     assert res.solver.gap < 1e-3
     assert res.solver.welfare > replay.published_welfare(book, pub) * (1 - 1e-3)
+
+
+@pytest.mark.slow
+def test_a_result_within_the_gap_is_not_called_optimal():
+    req, _, _ = auction("response-reserve_2025-02-11")
+    res = clear(req, {"time_limit": 120, "gap": 0.01})
+    assert res.solver.status == "gap" and 0 < res.solver.gap <= 0.01
