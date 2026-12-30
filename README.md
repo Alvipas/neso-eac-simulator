@@ -55,6 +55,7 @@ What that means for a simulation, and what is still unexplained: [docs/replicati
 | [market-rules.md](docs/market-rules.md) | the auction's rules, and which are documented by NESO |
 | [engine.md](docs/engine.md) | how the clearing is computed |
 | [formulation.md](docs/formulation.md) | the optimisation problems in full, and the heuristics |
+| [single-offer.md](docs/single-offer.md) | proposal: simulating one offer in seconds |
 | [replication.md](docs/replication.md) | how it compares with NESO's results, and the open questions |
 | [data.md](docs/data.md) | NESO's files: what the columns mean, and their gaps |
 
