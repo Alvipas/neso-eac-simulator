@@ -1,6 +1,6 @@
 # JSON format
 
-Version 1. The authority is [`src/eac/engine/schema.py`](../src/eac/engine/schema.py); unknown fields are refused. Times are ISO 8601; without an offset they are read as UTC. Prices are £/MW/h, and volumes MW.
+Version 1.1. The authority is [`src/eac/engine/schema.py`](../src/eac/engine/schema.py); unknown fields are refused. Times are ISO 8601; without an offset they are read as UTC. Prices are £/MW/h, and volumes MW.
 
 ## Request
 
@@ -54,7 +54,11 @@ Version 1. The authority is [`src/eac/engine/schema.py`](../src/eac/engine/schem
 ```
 
 - An order cut to part of its volume is under `accepted`, with `ratio` below 1. An accepted order can round to 0 MW.
-- `solver.status` is `optimal` (proven) or `time_limit`. Then `gap` says how far the welfare can be from the best possible, relative to the welfare.
+- `solver.status` says why the solver stopped:
+  - `optimal`: the welfare is proven to be the best possible.
+  - `gap`: the `gap` option was reached. Better results may exist.
+  - `time_limit`: time ran out.
+- `solver.gap` is how far the welfare can be from the best possible, relative to the welfare.
 
 Rejection reasons are NESO's codes:
 
@@ -72,6 +76,13 @@ Rejection reasons are NESO's codes:
 ## Options
 
 `time_limit` in seconds (120), `gap` to stop early at a relative gap (0), `threads` (0: the solver chooses), `max_price_cuts` (20).
+
+`gap` is relative to the welfare of the whole auction, often millions of pounds, so 0.01 can be more than every seller earns together. Use it for a quick look at a whole auction. Do not use it with `simulate` or `sweep`: the run that includes your offer starts without it, may already be within the gap, and then stops before trying it.
+
+## Versions
+
+- **1.1:** `solver.status` can be `gap`. Before, a result that only reached the gap was called `optimal`. Requests of version 1 are still accepted.
+- **1:** first version.
 
 ## Offers file
 

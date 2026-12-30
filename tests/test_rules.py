@@ -148,3 +148,18 @@ def test_buys_and_sales_balance_after_rounding():
         basket("B", order("P", ("DCL", 5, 1)))]), {"time_limit": 10})
     sold = sum(sum(o.mw.values()) for o in res.accepted)
     assert sold > 0 and sold == sum(b.mw for b in res.buy_orders) == sum(p.cleared_mw for p in res.prices)
+
+
+def test_reaching_the_gap_is_not_called_optimal():
+    from eac.engine.volumes import status_of
+    assert status_of(value=100.0, bound=100.0, gap=0.0, finished=True) == "optimal"
+    assert status_of(value=100.0, bound=100.5, gap=0.01, finished=True) == "gap"
+    assert status_of(value=100.0, bound=100.5, gap=0.01, finished=False) == "gap"
+    assert status_of(value=100.0, bound=100.0, gap=0.01, finished=True) == "optimal"
+    assert status_of(value=100.0, bound=103.0, gap=0.01, finished=False) == "time_limit"
+    assert status_of(value=100.0, bound=103.0, gap=0.0, finished=False) == "time_limit"
+
+
+def test_version_1_requests_still_work():
+    r = auction([buy("DCL", 10, 9)], [basket("A", order("P", ("DCL", 10, 1)))])
+    assert clear({**r, "schema_version": "1"}).schema_version == clear(r).schema_version == "1.1"

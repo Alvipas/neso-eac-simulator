@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "1.1"
 
 Product = Literal["DCL", "DCH", "DML", "DMH", "DRL", "DRH", "PQR", "NQR", "PBR", "NBR", "PSR", "NSR"]
 Service = Literal["Response", "Quick Reserve", "Balancing Reserve", "Slow Reserve"]
@@ -114,7 +114,7 @@ class LinkedWindow(_Model):
 
 
 class Request(_Model):
-    schema_version: Literal["1"] = SCHEMA_VERSION
+    schema_version: Literal["1", "1.1"] = SCHEMA_VERSION
     auction_id: str | None = None
     buy_orders: Annotated[list[BuyOrder], Field(min_length=1)]
     baskets: list[Basket]
@@ -174,7 +174,7 @@ class BuyResult(_Model):
 
 
 class SolverInfo(_Model):
-    status: str
+    status: Literal["optimal", "gap", "time_limit"]
     welfare: float
     bound: float
     gap: float
@@ -184,7 +184,7 @@ class SolverInfo(_Model):
 
 
 class Response(_Model):
-    schema_version: Literal["1"] = SCHEMA_VERSION
+    schema_version: Literal["1.1"] = SCHEMA_VERSION
     auction_id: str | None = None
     prices: list[PriceResult]
     accepted: list[OrderResult]
