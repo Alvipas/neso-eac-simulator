@@ -590,7 +590,7 @@ What-if runs use it so that solver noise does not look like an effect of the off
 
 The quick simulation (`quick.simulate`) knows the result of the auction without the offer: NESO published it. It never solves Problem 1 whole. Let $\mathcal{J}^{\text{own}}$ be the binary variables of the offer's baskets, and $T$ the time limit, 25 seconds by default.
 
-**Known solution.** Hold every $\chi_j$ at the published choice, with $\chi_j = 0$ for the offer, and solve for the shares. A choice that breaks (1.1) to (1.17) is left free.
+**Known solution.** Hold every $\chi_j$ at the published choice, with $\chi_j = 0$ for the offer, and solve for the shares. A choice that breaks a constraint of Problem 1 is left free.
 
 **Ties.** While searching, keeping a published choice is worth £0.002 per MW·h. It decides nothing but ties, and reported welfare does not include it.
 
