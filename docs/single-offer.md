@@ -1,103 +1,54 @@
 # Simulating one offer fast
 
-> **Status: proposal.** Nothing here is built yet. The figures come from a prototype outside the repo.
+"What would this offer have won?" takes about 30 seconds with the quick method, which `eac simulate` and `eac sweep` use by default. The full method (`--full`) clears the whole auction up to three times, in about 5 minutes.
 
-**Goal:** answer "what would this offer have won?" in under 30 seconds instead of about 5 minutes, with the same accepted volume.
+**Idea:** one offer changes little of an auction, and NESO has published the result without it. So start from that result, and decide again only the offer and the choices that cost little to change.
 
-**Idea:** one offer changes little of an auction. Start from the solution NESO published, let the solver reconsider only the offer and the rivals it could displace, and hold everything else.
+## How it works
 
-## Why it is slow today
+1. **Start from NESO's result.** Hold its yes/no choices and solve for the shares of child orders.
+2. **Find what is cheap to change.** Without the yes/no conditions the whole auction solves in under a second. That gives the least it would cost to force each choice the other way.
+3. **Solve with the offer in,** with the offer and the 400 cheapest choices free; then 1,000; then 1,000 at a time in stretches of 8 hours around the offer.
+4. **Do the same without the offer,** so that improvements that have nothing to do with it count on both sides.
+5. **Price both results,** as in a full clearing.
 
-`simulate` clears the whole auction up to three times: without the offer, with it, and without it again to remove solver noise. Each run decides about 12,000 yes/no choices again and uses its full time limit. Yet the auction without the offer is already known: NESO published it.
+`sweep` does the part without the offer only once. The exact procedure is in [formulation.md](formulation.md#75-one-change-to-a-known-auction), and the code in [`quick.py`](../src/eac/simulate/quick.py) and [`local.py`](../src/eac/engine/local.py).
 
-Starting the current solver from a known solution does not help by itself. With a short time limit it searches everywhere at once, and may not reach the new offer: after 10 seconds it reported that a 50 MW battery sold nothing.
+## How close it is
 
-## Proposed strategy
+Measured on the [validation set](../experiments/README.md). The settings were chosen on one half and fixed before the other half was run, once.
 
-| Step | What | When |
+| | Tuning half | Unseen half |
 |---|---|---|
-| 1. Prepare | Load the auction, build the volume model and take NESO's published yes/no choices as the start | once per auction |
-| 2. Pick rivals | Find the baskets that the offer could displace, or that could come in with it | once per offer |
-| 3. Solve twice | The volume problem **without** and **with** the offer, with only those baskets free | once per offer |
-| 4. Price | The price problems for both solutions, as today | once per offer |
-| 5. Grow | Double the number of rivals and repeat steps 3 and 4 until the result settles | until settled, or out of time |
+| Made-up offers where the full method agrees with itself: volume within 5% of it | 12 of 14 | **14 of 17** |
+| The other made-up offers: volume between the two full runs | 5 of 6 | 3 of 3 |
+| Real units put back: volume within 5% of what NESO gave them | 13 of 15 | **15 of 15** |
+| The same, for the full method | 13 of 15 | 14 of 15 |
+| Revenue on the offers of the first row, against the full method | −1% | −1% |
+| Revenue of the real units, against NESO's | 0% | +8% |
 
-The reported effect of the offer is the difference between the two solutions of step 3.
+- **On real units it is as good as the full method,** which is the test that compares with the truth.
+- **On made-up offers it missed the target** of 90% on the unseen half: 14 of 17 is 82%. The five misses over both halves are small, between 4 and 56 MW·h, and in four of the five the quick method sold less.
+- **The +8% is one unit:** BARNB-1 on 19 February 2026 sold the right volume, at £2,680 instead of £2,007. Prices are less reliable than volumes, with either method.
+- **It finds slightly less welfare** than the better of two full runs, by up to £1,141 on totals of millions.
 
-### Step 1: start from the published solution
+**Speed,** on two CPU cores and an auction of December 2026 already downloaded: 31 seconds for one simulation, and 94 for a sweep of four prices, so about 20 for each further price. The targets were 30 and 15.
 
-Every published yes/no choice is held, and the solver sets the shares of child orders. This takes 0.2 seconds, and there is no baseline to compute.
+## When to use `--full`
 
-Many choices are tied. A very small bonus for keeping what NESO chose (£0.002 per MW·h) breaks ties its way, so that what the offer does not touch does not move.
+- **Response-only auctions** (before Quick Reserve joined in December 2024). The full method solves these exactly, often in under half a minute per clearing.
+- **Offers that matter,** as a second opinion. If the two methods disagree, the auction has several solutions of almost equal worth, and the honest answer is a range. This is common since April 2026.
+- **Very large offers,** which can change more than the choices left free. The largest tested is 300 MW.
+- **Auctions without a published result.** The quick method needs one to start from.
 
-### Step 2: pick rivals by the size of the offer
+## What was tried and dropped
 
-Only baskets that sell the same products in the same windows compete directly. For each product window of the offer:
+- **Choosing rivals by volume,** the first proposal: the closest baskets in the offer's own windows, up to twice its volume. It sold too little when displaced units could move to another product: 560 MW·h instead of 720 for a 30 MW battery.
+- **A second start with the offer forced in.** Nearly always it ended at the same result or a worse one. What helped all-day blocks was more time with 1,000 free choices.
+- **More free choices, or twice the time.** Volumes stayed almost the same.
 
-1. Rank NESO's **accepted** baskets by profit per MW·h at the published prices, lowest first. These are the first to lose their place.
-2. Rank the **rejected** baskets by how far they were from earning, closest first. These could fill what is left.
-3. Take baskets from each list until their volume is $c$ times that of the offer.
-4. For each rejected basket taken, also free the accepted baskets of the same unit in the same hours.
+## Limits that stay
 
-Loops and flexible groups are freed whole. The prototype suggests starting at $c = 2$.
-
-### Step 3: the restricted problem
-
-It is [Problem 5](formulation.md#6-problem-5-restricted-volumes) with a different choice of what to hold. Let $\mathcal{J}^{\text{own}}$ be the yes/no choices of the offer and $\mathcal{J}^{\text{riv}}$ those of the rivals. All others keep their published value:
-
-```math
-\chi_j = \hat{\chi}_j \quad \forall j \notin \mathcal{J}^{\text{own}} \cup \mathcal{J}^{\text{riv}}
-```
-
-The run without the offer adds:
-
-```math
-\chi_j = 0 \quad \forall j \in \mathcal{J}^{\text{own}}
-```
-
-**Why the run without the offer is still needed.** Our solver finds small improvements to NESO's solution, worth £0 to £124 in the prototype at $c = 2$. Both runs have the same freedom, so these improvements cancel in the difference. Comparing with NESO's result directly would credit them to the offer.
-
-### Step 5: when to stop
-
-Stop when doubling the rivals leaves the accepted volume unchanged and moves revenue by less than 2%. If time runs out first, report the last result as not settled. This replaces the MIP gap as the stopping rule: a gap is measured against the welfare of the whole auction, millions of pounds, and says little about one offer.
-
-## Evidence from the prototype
-
-Four offers: 50 MW of DCL in one window; a 50 MW Slow Reserve block with a 4-hour minimum; a 40 MW peaker in Balancing Reserve, looped over half days; and a 50 MW battery in Response and Quick Reserve all day. "Full" is one complete clearing of 120 seconds with the offer in it.
-
-| Day | Offer | Volume, fast ($c = 2$) | Volume, full | Revenue, fast | Revenue, full | Fast solve, both runs |
-|---|---|---|---|---|---|---|
-| 15 Dec 2026 | DCL | 200 MW·h | 200 | £400 | £414 | 0.4 s |
-| | Slow Reserve | 1,100 | 1,100 | £1,068 | £1,382 | 18 s |
-| | Peaker | 960 | 960 | £741 | £948 | 2 s |
-| | Battery | 1,672 | 1,646 | £3,779 | £3,946 | 14 s |
-| 20 Sep 2026 | DCL | 200 | 200 | £732 | £844 | 0.4 s |
-| | Slow Reserve | 1,200 | 1,200 | £1,251 | £1,703 | 17 s, one run at its limit |
-| | Peaker | 960 | 960 | £1,316 | £1,438 | 2 s |
-| | Battery | 2,200 | 2,200 | £9,808 | £10,411 | 14 s |
-
-Preparing the auction adds 6 to 8 seconds, once.
-
-- **Volumes agree** in seven of eight cases, and within 2% in the other.
-- **Rivals must be free.** With only the offer free, the solve takes 0.3 seconds, but blocks that have to push others out are wrong: the peaker sold nothing, and the Slow Reserve block 200 and 0 MW·h.
-- **More rivals change little.** From $c = 2$ to $c = 4$, volumes stayed the same and revenue moved by less than 3%.
-- **Revenue is lower in all eight cases,** by 3% to 27%. See the first open question.
-
-## Plan
-
-Each phase is one pull request.
-
-1. **Honest solver status.** With a `gap` set, the engine reports `optimal` when it only reached the gap, and `simulate` then skips its noise correction. Add a separate status. *Done when* a test covers it and `protocol.md` says so.
-2. **Validation set.** About 40 offers of different sizes, prices and services, on 10 days from every period of the market, with stored full results. Add **leave-one-out** cases: remove a unit that really took part, put its own offers back with the fast method, and compare with what NESO really gave it. *Done when* the set is frozen in `experiments/`.
-3. **Prepared auction and restricted solve.** A reusable object for step 1, and an engine option to hold a given set of baskets. The engine stays free of files and dates. *Done when* holding nothing gives today's results.
-4. **Rivals and stopping rule.** Steps 2 to 5, tuned on half of the validation set. *Done when* the other half meets the targets below.
-5. **Command line.** `eac simulate` uses the fast method, and `--full` the current one. `eac sweep` prepares the auction once for all its prices. Docs updated.
-
-**Targets on the unseen half:** volume within 5% of the full result in 90% of cases, revenue error understood and stated in the docs, and at most 30 seconds for the first offer and 15 for each further one on the same auction.
-
-## Open questions
-
-- **Which revenue is right?** The fast method keeps prices close to NESO's, while a full clearing drifts to another of many near-equal solutions with other prices. But eight out of eight on the same side suggests a bias in one of the two. Leave-one-out cases can settle it, because there the true answer is published.
-- **Auctions whose published result breaks our rules.** Some loop ids are missing from NESO's files, and one auction has a unit with two baskets at once ([replication.md](replication.md#open-questions)). The start must then free the baskets concerned instead of holding them.
-- **Large offers.** One that displaces hundreds of MW may change the whole auction. It would show as a result that does not settle, and the tool should then suggest `--full`.
-- **Limits that stay.** Rivals and NESO's bids do not react to the offer, and NESO's own search might have landed on another solution with it.
+- Rivals and NESO's bids do not react to the offer.
+- The best solution is not proven: `status` is always `time_limit`, and `bound` comes from the relaxation. `welfare_tolerance` in the report is therefore larger than with `--full`.
+- If NESO's file breaks our rules (a missing loop id, a unit in two baskets at once), the choices concerned are decided again, and `notes` in the report says so.

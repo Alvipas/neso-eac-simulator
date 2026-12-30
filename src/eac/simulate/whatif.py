@@ -122,6 +122,7 @@ def report(req: Request, before: Response, changed: Request, after: Response, un
         "solver": {"before": before.solver.model_dump(), "after": after.solver.model_dump()},
         # Below this the difference between the two runs may be solver tolerance rather than the offers.
         "welfare_tolerance": round(before.solver.bound - before.solver.welfare + after.solver.bound - after.solver.welfare, 2),
+        "notes": list(dict.fromkeys(before.notes + after.notes)),
     }
 
 

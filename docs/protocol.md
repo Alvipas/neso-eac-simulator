@@ -77,7 +77,7 @@ Rejection reasons are NESO's codes:
 
 `time_limit` in seconds (120), `gap` to stop early at a relative gap (0), `threads` (0: the solver chooses), `max_price_cuts` (20).
 
-`gap` is relative to the welfare of the whole auction, often millions of pounds, so 0.01 can be more than every seller earns together. Use it for a quick look at a whole auction. Do not use it with `simulate` or `sweep`: the run that includes your offer starts without it, may already be within the gap, and then stops before trying it.
+`gap` is relative to the welfare of the whole auction, often millions of pounds, so 0.01 can be more than every seller earns together. Use it for a quick look at a whole auction. The quick simulation ignores it. Do not use it with `simulate --full` or `sweep --full`: the run that includes your offer starts without it, may already be within the gap, and then stops before trying it.
 
 ## Versions
 
@@ -87,3 +87,7 @@ Rejection reasons are NESO's codes:
 ## Offers file
 
 `eac simulate` and `eac sweep` read a JSON list of baskets, as in the request. See [`examples/battery.json`](../examples/battery.json).
+
+## Simulation report
+
+`eac simulate` returns `units` (what the units of the offers sold before and after), `price_changes`, `procurement_cost`, `other_units_mwh`, `solver` for both runs, `welfare_tolerance` and `notes`. The quick method adds `"method": "quick"`. Its `solver.status` is always `time_limit`: it does not prove the best solution, and its `bound` comes from the relaxation ([single-offer.md](single-offer.md)).
