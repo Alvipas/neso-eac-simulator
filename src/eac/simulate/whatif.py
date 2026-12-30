@@ -32,8 +32,18 @@ def edit(req: Request, add: list[Basket | dict] = (), remove_units: list[str] = 
                 if (leg.product, b.start, b.end) not in windows:
                     raise ValueError(f"basket {b.id}: this auction buys no {leg.product} from {b.start:%Y-%m-%d %H:%M} "
                                      f"to {b.end:%H:%M} UTC")
-    return Request.model_validate({**req.model_dump(), "baskets": [
-        b.model_dump() for b in req.baskets if b.unit not in set(remove_units)] + [b.model_dump() for b in new]})
+    return with_baskets(req, [b for b in req.baskets if b.unit not in set(remove_units)], new)
+
+
+def with_baskets(req: Request, kept: list[Basket], new: list[Basket]) -> Request:
+    """Both lists are valid on their own; what can still go wrong is an id used twice."""
+    for what, ids in (("basket", lambda b: [b.id]), ("sell order", lambda b: [o.id for o in b.orders])):
+        seen = {i for b in kept for i in ids(b)}
+        for i in (i for b in new for i in ids(b)):
+            if i in seen:
+                raise ValueError(f"{what} id {i} appears more than once")
+            seen.add(i)
+    return req.model_copy(update={"baskets": kept + new})
 
 
 @dataclass
@@ -70,8 +80,9 @@ def shares(res: Response) -> dict[str, float]:
 
 def simulate(req: Request, add=(), remove_units=(), options: Options | None = None,
              baseline: Response | None = None) -> dict:
-    """Clear the auction with and without the change. Returns a JSON-ready report.
-    `baseline` saves the first run when several changes are tried on one auction."""
+    """Clear the whole auction with and without the change. Returns a JSON-ready report.
+    `baseline` saves the first run when several changes are tried on one auction.
+    `quick.simulate` gives nearly the same answer much sooner when NESO's result is known."""
     changed = edit(req, add, remove_units)
     options = options or Options()
     before = baseline or clear(req, options)
@@ -82,8 +93,16 @@ def simulate(req: Request, add=(), remove_units=(), options: Options | None = No
         again = clear(req, half, shares(after))
         if again.solver.welfare > before.solver.welfare:
             before = again
+    return report(req, before, changed, after, units_of(add) | set(remove_units))
+
+
+def units_of(add) -> set[str]:
+    return {b.unit if isinstance(b, Basket) else b["unit"] for b in add}
+
+
+def report(req: Request, before: Response, changed: Request, after: Response, units: set[str]) -> dict:
     was, now = unit_results(req, before), unit_results(changed, after)
-    mine = sorted({b.unit if isinstance(b, Basket) else b["unit"] for b in add} | set(remove_units))
+    mine = sorted(units)
     old = {(p.product, p.start): p for p in before.prices}
     moves = [{"product": p.product, "start": f"{p.start:%Y-%m-%dT%H:%MZ}", "before": old[p.product, p.start].price,
               "after": p.price, "change": round(p.price - old[p.product, p.start].price, 2)}
