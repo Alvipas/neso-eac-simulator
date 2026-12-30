@@ -58,6 +58,7 @@ What that means for a simulation, and what is still unexplained: [docs/replicati
 | [single-offer.md](docs/single-offer.md) | proposal: simulating one offer in seconds |
 | [replication.md](docs/replication.md) | how it compares with NESO's results, and the open questions |
 | [data.md](docs/data.md) | NESO's files: what the columns mean, and their gaps |
+| [experiments](experiments/README.md) | the fixed set of offers that a faster method is judged on |
 
 ## Tests
 
