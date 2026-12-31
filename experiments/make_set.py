@@ -1,6 +1,6 @@
 """Draw a validation set. Run once per version: a published set is never changed, make the next one.
 
-    uv run python experiments/make_set.py experiments/sets/v1.json
+    uv run python experiments/make_set.py experiments/sets/v2.json
 """
 from __future__ import annotations
 
@@ -15,14 +15,20 @@ from eac.data.convert import convert
 from eac.data.neso import load
 from eac.engine.schema import SERVICE_OF
 
-SEED = 20261230
-# Two halves with the same mix of periods: rules are tuned on one and judged on the other.
-DAYS = [("tune", "response-reserve", "2023-12-10"), ("test", "response-reserve", "2024-10-01"),
+# Version 1 has two halves with the same mix of periods: rules are tuned on one and judged on the other.
+# Version 2 is for judging only. Its days were drawn at random by period, half of them since Slow Reserve joined.
+SETS = {
+    "v1": (20261230, [
+        ("tune", "response-reserve", "2023-12-10"), ("test", "response-reserve", "2024-10-01"),
         ("test", "balancing-reserve", "2024-10-25"),
         ("tune", "response-reserve", "2025-01-21"), ("test", "response-reserve", "2025-06-09"),
         ("tune", "response-reserve", "2025-11-09"), ("test", "response-reserve", "2026-02-19"),
         ("tune", "response-reserve", "2026-05-28"), ("test", "response-reserve", "2026-08-20"),
-        ("tune", "response-reserve", "2026-11-04")]
+        ("tune", "response-reserve", "2026-11-04")]),
+    "v2": (20261231, [("test", "response-reserve", day) for day in (
+        "2024-04-16", "2025-08-20", "2025-11-17", "2025-11-22", "2026-04-16",
+        "2026-04-24", "2026-08-23", "2026-12-11")]),
+}
 RESPONSE, QUICK, BALANCING, SLOW = "Response", "Quick Reserve", "Balancing Reserve", "Slow Reserve"
 SHAPES = {   # service(s) -> possible offers
     RESPONSE: [("flexible", ["DCL"], 4), ("flexible", ["DCL", "DCH"], 24), ("either", ["DCL", "DCH", "DML", "DMH"], 24),
@@ -37,7 +43,9 @@ SIZES = {RESPONSE: (5, 20, 50, 100), QUICK: (5, 25, 80, 300), BALANCING: (5, 40,
 FLOOR = {RESPONSE: -20.0}
 
 
-def draw(rng: random.Random, days=DAYS) -> dict:
+def draw(name: str) -> dict:
+    seed, days = SETS[name]
+    rng = random.Random(seed)
     offers, units = [], []
     for half, market, day in days:
         raw = load(date.fromisoformat(day), market)
@@ -66,7 +74,7 @@ def draw(rng: random.Random, days=DAYS) -> dict:
                 offer["min_windows"] = rng.choice((4, 8, 12))
             offers.append(offer)
         units += real_units(rng, half, market, day, request, pub)
-    return {"version": 1, "offers": offers, "units": units}
+    return {"version": int(name[1:]), "offers": offers, "units": units}
 
 
 def real_units(rng, half, market, day, request, pub) -> list[dict]:
@@ -93,8 +101,8 @@ if __name__ == "__main__":
     out = Path(sys.argv[1])
     if out.exists():
         sys.exit(f"{out} exists. Published sets are frozen: write the next version instead.")
-    data = draw(random.Random(SEED))
+    data = draw(out.stem)
     lines = lambda rows: ",\n".join("  " + json.dumps(r) for r in rows)
-    out.write_text('{"version": 1,\n "offers": [\n' + lines(data["offers"]) + '\n ],\n "units": [\n' + lines(data["units"]) + "\n ]\n}\n",
+    out.write_text(f'{{"version": {data["version"]},\n "offers": [\n' + lines(data["offers"]) + '\n ],\n "units": [\n' + lines(data["units"]) + "\n ]\n}\n",
                    encoding="utf-8")
     print(f"{len(data['offers'])} offers and {len(data['units'])} units written to {out}")

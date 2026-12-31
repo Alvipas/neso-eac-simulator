@@ -1,6 +1,6 @@
 # Mathematical formulation
 
-The programs that `clear(request, options)` and the quick simulation solve, and the heuristics around them. It describes the code in [`volumes.py`](../src/eac/engine/volumes.py), [`prices.py`](../src/eac/engine/prices.py), [`result.py`](../src/eac/engine/result.py), [`clear.py`](../src/eac/engine/clear.py) and [`local.py`](../src/eac/engine/local.py). Where each rule comes from is in [market-rules.md](market-rules.md).
+The programs that `clear(request, options)` and the quick simulation solve, and the heuristics around them. It describes the code in [`volumes.py`](../src/eac/engine/volumes.py), [`prices.py`](../src/eac/engine/prices.py), [`result.py`](../src/eac/engine/result.py), [`clear.py`](../src/eac/engine/clear.py), [`local.py`](../src/eac/engine/local.py) and [`heuristic.py`](../src/eac/engine/heuristic.py). Where each rule comes from is in [market-rules.md](market-rules.md).
 
 - [Solution strategy](#solution-strategy)
 - [Where the problems come from](#where-the-problems-come-from)
@@ -28,7 +28,7 @@ Volumes first, then prices, then rounding. Most of the time goes to the volumes;
 | 6 | Problem 4: volumes again, with the conflict [ruled out](#76-price-cuts), by steps 1 to 3; then steps 4 and 5 | only if step 4 had to break a buyer's limit; at most 20 rounds | up to $T / 4$ a round |
 | 7 | [Rounding](#8-rounding) and rejection codes | always, at the end | under a second |
 
-The [quick simulation](#75-one-change-to-a-known-auction) of an offer replaces steps 1 to 3 with a few runs of Problem 5 that start from NESO's published result. Steps 4, 5 and 7 are the same.
+The [quick simulation](#75-one-change-to-a-known-auction) of an offer replaces steps 1 to 3 with a few runs of Problem 5 that start from NESO's published result. Steps 4, 5 and 7 are the same. The optional [heuristic method](#77-search-and-combination) replaces them with a local search and one run of Problem 5.
 
 So a normal clearing solves Problems 1, 2 and 3 once each, with Problem 5 as the tool that makes Problem 1 fast enough. No real auction tested has needed Problem 4.
 
@@ -533,7 +533,7 @@ Every solution is valid for the full problem, so its welfare is a lower bound. T
 
 An auction from 2026 has about 12,000 binary variables, and HiGHS does not prove the optimum of Problem 1 in two minutes. The heuristics find good volumes in that time. Problems 2 and 3 are solved exactly, in about 0.1 seconds.
 
-The order is: 7.1, 7.2, 7.3 until the time is up, then Problems 2 and 3. If a buyer's limit is broken, 7.6 and again from 7.1. The quick simulation follows 7.5 instead.
+The order is: 7.1, 7.2, 7.3 until the time is up, then Problems 2 and 3. If a buyer's limit is broken, 7.6 and again from 7.1. The quick simulation follows 7.5 instead, and the heuristic method 7.7.
 
 It stops early when the full problem is solved, or when the bound $\overline{W}$ and the welfare $W$ of the best solution meet:
 
@@ -625,6 +625,34 @@ When $\varepsilon_b > 0.005$ for some $b \in \mathcal{D}^{\text{cap}}$, find the
 Add the cut, solve Problem 4 with limit $\max(T / 4, 1)$, and solve Problems 2 and 3 again. Repeat until no limit is broken, or for `max_price_cuts` rounds (20). If a limit is still broken then, the response says so in `notes`.
 
 This is a repair and not exact. A cut also rules out combinations with the same baskets but other child shares, which might have had valid prices, and the bound then refers to the problem with the cuts. No real auction tested has needed it.
+
+### 7.7 Search and combination
+
+The heuristic method (`heuristic.clear` and `simulate.heuristic`) replaces steps 1 to 3 of the solution strategy. It uses the structure of the auction: buy orders are not linked to each other, so units only interact through the volume of each product and window.
+
+**Welfare of a window.** Let $F_{p,t}$ be the MW sold in window $t$ of product $p$ by parents and by children tied to other windows or products. The other children are in merit order: each has a price and a size, and any part of it can be taken. For given $F_{p,t}$, the best welfare $V_{p,t}(F_{p,t})$ comes from meeting NESO's bids, dearest first, with the fixed volume and then with those children, cheapest first. It is concave and piecewise linear, so its slope is a list of steps. Total welfare is
+
+```math
+W = \sum_{p,t} V_{p,t}(F_{p,t}) - \sum_{f \text{ taken}} C_f
+```
+
+where $C_f$ is the cost of the parents and tied children of family $f$. A move changes a few $F_{p,t}$, so its effect is read from the steps. Above the sum of NESO's bids, each MW costs £1,000,000, which no solution can afford.
+
+**The best answer of a unit.** With all other units held, the gain $g_f$ of each of its families follows from the steps. The share of a tied child is found by halving, as the gain is concave in it, and for a flexible group the best run by trying all runs. The unit then takes the set of families that do not overlap with the largest sum of gains. If each covers its hours without a gap, going once through the day finds it; those with gaps are tried in or out one by one.
+
+**Going price.** $\pi_{p,t}$ is the price asked by the dearest 4% of the MW accepted in the window. The margin $m_f$ of a family is its gain at these prices. Its net margin subtracts the margins of the families it would push out in the same unit, and for an accepted family it is negative if another offer of the unit would earn more. Families are drawn for a move with a preference for small net margins, and for those on the wrong side.
+
+**Acceptance.** A move that changes welfare by $\Delta < 0$ is kept with probability $\exp(\Delta / \eta)$. The heat $\eta$ falls from £5 to zero, with the square of the tries left.
+
+**Combination.** Let $S_1, \dots, S_n$ be the families taken by the chains, and $U$ the open ones:
+
+- those in some but not all of $S_1, \dots, S_n$
+- those of the new offers
+- 800 more: first those where the relaxation and the best chain disagree, and then those with the smallest reduced cost
+
+Solve Problem 5 over $U$ and the common families only, with the common ones that are not in $U$ held at 1, and all others left out. It starts from the best chain, so the result is never worse.
+
+**New offers in the relaxation.** Their columns and rows are added to the relaxation without them, which is solved on from its last basis. This takes 0.1 to 0.2 seconds instead of 2, and gives the same bound.
 
 ## 8. Rounding
 

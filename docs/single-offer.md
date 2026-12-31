@@ -1,6 +1,6 @@
 # Simulating one offer fast
 
-"What would this offer have won?" takes about 30 seconds with the quick method, which `eac simulate` and `eac sweep` use by default. The full method (`--full`) clears the whole auction up to three times, in about 5 minutes.
+"What would this offer have won?" takes about 30 seconds with the quick method, which `eac simulate` and `eac sweep` use by default. An optional [heuristic method](heuristic.md) takes half of that or less, and did better on unseen days. The full method (`--full`) clears the whole auction up to three times, in about 5 minutes.
 
 **Idea:** one offer changes little of an auction, and NESO has published the result without it. So start from that result, and decide again only the offer and the choices that cost little to change.
 
@@ -27,7 +27,7 @@ Measured on the [validation set](../experiments/README.md). The settings were ch
 | Revenue on the offers of the first row, against the full method | −1% | −1% |
 | Revenue of the real units, against NESO's | 0% | +8% |
 
-- **On real units it is as good as the full method,** which is the test that compares with the truth.
+- **On real units it looked as good as the full method** here. A second set of eight new days says otherwise: 18 of 24 units within 5% of NESO, against 23 for the full method. On its made-up offers the quick method got 16 of 19.
 - **On made-up offers it missed the target** of 90% on the unseen half: 14 of 17 is 82%. The five misses over both halves are small, between 4 and 56 MW·h, and in four of the five the quick method sold less.
 - **The +8% is one unit:** BARNB-1 on 19 February 2026 sold the right volume, at £2,680 instead of £2,007. Prices are less reliable than volumes, with either method.
 - **It finds slightly less welfare** than the better of two full runs, by up to £1,141 on totals of millions.

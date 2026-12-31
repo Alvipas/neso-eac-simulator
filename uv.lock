@@ -25,6 +25,11 @@ wheels = [
 ]
 
 [[package]]
+name = "eac-search"
+version = "0.1.0"
+source = { directory = "search" }
+
+[[package]]
 name = "highspy"
 version = "1.16.1"
 source = { registry = "https://pypi.org/simple" }
@@ -129,6 +134,11 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 
+[package.optional-dependencies]
+heuristic = [
+    { name = "eac-search" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
@@ -136,11 +146,13 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "eac-search", marker = "extra == 'heuristic'", directory = "search" },
     { name = "highspy", specifier = ">=1.10" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
+provides-extras = ["heuristic"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]

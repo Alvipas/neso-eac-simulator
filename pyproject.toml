@@ -6,11 +6,18 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["highspy>=1.10", "numpy>=1.26", "pydantic>=2.7", "tzdata; sys_platform == 'win32'"]
 
+[project.optional-dependencies]
+heuristic = ["eac-search"]
+
 [project.scripts]
 eac = "eac.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
+
+# A Rust package in this repository: built from source, or installed from a wheel (docs/heuristic.md).
+[tool.uv.sources]
+eac-search = { path = "search" }
 
 [build-system]
 requires = ["hatchling"]
