@@ -55,7 +55,34 @@ For an offer, steps 2 to 4 run with it, starting from the solution without it. W
 
 The exact definitions are in [formulation.md](formulation.md#77-search-and-combination). The code is in [`search/src`](../search/src) and [`heuristic.py`](../src/eac/engine/heuristic.py).
 
-RESULTS
+## How close it is
+
+Measured on two [validation sets](../experiments/README.md). The settings were chosen on v1. Set v2 has eight new days, half of them since April 2026, and was run once, after the settings were fixed.
+
+| | Heuristic, v1 | Heuristic, **v2 (unseen)** | Quick, **v2 (unseen)** |
+|---|---|---|---|
+| Made-up offers where the full method agrees with itself: volume within 5% of it | 28 of 31 | **17 of 19** | 16 of 19 |
+| The other made-up offers: volume between the two full runs | 5 of 9 | **10 of 13** | 11 of 13 |
+| Real units put back: volume within 5% of what NESO gave them | 27 of 30 | **21 of 24** | 18 of 24 |
+| The same, for the full method | 27 of 30 | 23 of 24 | 23 of 24 |
+
+- **On unseen days it is better than the quick method** overall, and much faster.
+- **It is not as good as the full method on real units:** 21 against 23. All three misses are since November 2025: one unit sold 144 MW·h instead of none, and two sold a third less than they should.
+- **Prices are too low on recent days,** with every method. On v2, the revenue of the real units adds up to £11,900 here, £11,800 with the quick method and £13,300 with the full one, and NESO paid £15,600. Trust volumes more than revenue.
+
+**Whole auctions from scratch:** on the 18 days of both sets, welfare is between £204 below and £258 above that of the full method, on totals of millions.
+
+## How fast it is
+
+On two processor cores, with the auction already downloaded:
+
+| | Heuristic | Quick | Full | Target |
+|---|---|---|---|---|
+| First offer in an auction | **15 s** | 30 s | about 5 min | 5 s |
+| Each further offer | **5 to 7 s** | about 20 s | 2 to 5 min | 1 to 2 s |
+| A whole auction from scratch | **9 to 24 s** | – | 2 min | 10 s |
+
+The targets were missed. The search itself takes a second; the exact step takes most of the rest, and without it far more offers came out wrong. `--time-limit` sets its seconds: with 6 instead of 3, and a longer first search, 29 of 31 offers of v1 were right instead of 28.
 
 ## The report
 

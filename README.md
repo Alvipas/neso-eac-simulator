@@ -24,7 +24,7 @@ uv run eac simulate 2026-12-15 --offers examples/battery.json            # what 
 uv run eac sweep 2026-12-15 --offers examples/battery.json --shifts -2 0 2 5
 ```
 
-`simulate` and `sweep` start from NESO's published result and only reconsider what your offer can affect ([how](docs/single-offer.md)). `--full` clears the whole auction again instead, in about five minutes.
+`simulate` and `sweep` start from NESO's published result and only reconsider what your offer can affect ([how](docs/single-offer.md)). `--full` clears the whole auction again instead, in about five minutes. `--method heuristic` answers in 15 seconds, and in 5 to 7 for each further offer; it needs [one more package](docs/heuristic.md#install).
 
 `--remove UNIT` takes a unit's real offers out, to replace them with yours. The day is the EFA day, from 23:00 the evening before.
 
@@ -58,6 +58,7 @@ What that means for a simulation, and what is still unexplained: [docs/replicati
 | [engine.md](docs/engine.md) | how the clearing is computed |
 | [formulation.md](docs/formulation.md) | the optimisation problems in full, and the heuristics |
 | [single-offer.md](docs/single-offer.md) | simulating one offer in half a minute, and how reliable it is |
+| [heuristic.md](docs/heuristic.md) | the fastest method, a search in Rust: how it works, how close it is, how to install it |
 | [replication.md](docs/replication.md) | how it compares with NESO's results, and the open questions |
 | [data.md](docs/data.md) | NESO's files: what the columns mean, and their gaps |
 | [experiments](experiments/README.md) | the fixed set of offers that a faster method is judged on |

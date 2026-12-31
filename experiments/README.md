@@ -5,16 +5,19 @@ A faster way to simulate one offer has to be compared with something fixed. A se
 | | |
 |---|---|
 | `sets/v1.json` | 40 made-up offers and 30 real units, on 10 days from December 2023 to November 2026 |
-| `sets/v1-reference.json` | the full method's results: two minutes per clearing, one thread |
-| `make_set.py` | drew the set, with a fixed random seed |
+| `sets/v2.json` | 32 more offers and 24 units on 8 new days, half of them since April 2026, for judging only |
+| `sets/*-reference.json` | the full method's results: two minutes per clearing, one thread |
+| `sets/*-quick.json`, `sets/*-heuristic.json` | the results of the fast methods |
+| `make_set.py` | drew the sets, with fixed random seeds |
 | `offers.py` | turns an offer's short description into baskets |
 | `reference.py` | computes the reference file (about 80 minutes on two cores) |
 | `report.py` | prints the tables below |
-| `quick.py` | runs the quick method on the set; its results are in `sets/v1-quick.json` |
+| `judge.py` | runs a fast method on a set and compares it with the reference and NESO |
+| `scratch.py` | clears whole auctions with the heuristic method |
 
 **A published set is frozen.** `tests/test_experiment_sets.py` checks its fingerprint. To change anything, make the next version.
 
-**The two halves.** Five days are marked `tune` and five `test`. Choose rules and parameters on `tune` only, and look at `test` once, at the end.
+**The two halves of v1.** Five days are marked `tune` and five `test`. Choose rules and parameters on `tune` only, and look at `test` once, at the end.
 
 **Made-up offers** (four a day) cover every service, six shapes and sizes from 5 to 300 MW, priced from well below to above that day's average price. Each is cleared twice: from scratch (`cold`), and starting from the day's own solution (`warm`).
 
@@ -69,6 +72,13 @@ The last figure is a share of a small net total, because DRH and DMH prices are 
 2. **Unsettled offers** (the nine above): its volume should fall between cold and warm.
 3. **Real units:** how often its volume is within 5% of NESO's, against 27 of 30 for the full method. The start is a full clearing without the unit.
 
-The quick method gets 26 of 31, 8 of 9 and 28 of 30. By halves, and what it means: [single-offer.md](../docs/single-offer.md#how-close-it-is).
+| | Settled offers | Unsettled offers | Real units | Real units, full method |
+|---|---|---|---|---|
+| Quick, v1 | 26 of 31 | 8 of 9 | 28 of 30 | 27 of 30 |
+| Heuristic, v1 | 28 of 31 | 5 of 9 | 27 of 30 | 27 of 30 |
+| Quick, **v2** | 16 of 19 | 11 of 13 | 18 of 24 | 23 of 24 |
+| Heuristic, **v2** | 17 of 19 | 10 of 13 | 21 of 24 | 23 of 24 |
 
-**The test half of v1 has now been seen.** Another round of tuning needs new days for its final check.
+What it means: [single-offer.md](../docs/single-offer.md#how-close-it-is) and [heuristic.md](../docs/heuristic.md#how-close-it-is).
+
+**Both sets have now been seen.** Another round of tuning needs new days for its final check.

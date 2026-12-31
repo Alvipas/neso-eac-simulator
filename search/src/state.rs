@@ -286,7 +286,7 @@ fn best_run(value: &[f64], length: &[usize], min: usize, lo: usize, hi: usize) -
         for b in a..hi {
             v += value[b];
             n += length[b];
-            if n >= min && best.map_or(true, |x| v > x.0) {
+            if n >= min && best.is_none_or(|x| v > x.0) {
                 best = Some((v, a, b + 1));
             }
         }
@@ -357,7 +357,7 @@ impl Auction {
         let top: Vec<f64> = f.parts.iter().map(|p| p.as_ref().map_or(-1e12, |p| ceiling(&s.prices, p))).collect();
         let length: Vec<usize> = f.parts.iter().map(|p| p.as_ref().map_or(1, |p| p.length)).collect();
         let n = f.parts.len();
-        if best_run(&top, &length, f.min_run, 0, n).map_or(true, |b| b.0 + f.bonus <= 1e-6) {
+        if best_run(&top, &length, f.min_run, 0, n).is_none_or(|b| b.0 + f.bonus <= 1e-6) {
             return;
         }
         let Some(first) = f.parts.iter().flatten().next() else { return };
@@ -388,7 +388,7 @@ impl Auction {
                     c.value += f.bonus;
                     let same = bundle.shares == shares;
                     shares = bundle.shares;
-                    if best.as_ref().map_or(true, |x| c.value > x.value) {
+                    if best.as_ref().is_none_or(|x| c.value > x.value) {
                         best = Some(c);
                     }
                     if same {
