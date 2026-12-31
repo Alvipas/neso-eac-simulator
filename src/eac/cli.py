@@ -55,9 +55,18 @@ def request(a) -> None:
     _write(json.dumps(_auction(a, a.day)[0]), a.out)
 
 
+def _effort(a, usual):
+    from dataclasses import replace
+    return replace(usual, threads=a.threads, **({"seconds": a.time_limit} if a.time_limit else {}))
+
+
 def clear_(a) -> None:
-    from .engine import clear
-    _write(clear(_read(a.request), _options(a)).model_dump_json(indent=1), a.out)
+    from .engine import clear, heuristic
+    if a.method == "heuristic":
+        res = heuristic.clear(_read(a.request), _effort(a, heuristic.Effort()))
+    else:
+        res = clear(_read(a.request), _options(a))
+    _write(res.model_dump_json(indent=1), a.out)
 
 
 def replay_(a) -> None:
@@ -96,26 +105,35 @@ def replay_(a) -> None:
         _write(rows, a.out)
 
 
-def simulate_(a) -> None:
+def _question(a):
+    """The auction, NESO's result, the offers and the units to take out."""
     from .engine import Request
-    from .simulate import quick, simulate
     data, pub = _auction(a, a.day)
-    req, offers, gone = Request.model_validate(data), _read(a.offers) if a.offers else [], a.remove or []
-    if a.full:
-        _write(simulate(req, offers, gone, _options(a)), a.out)
+    return Request.model_validate(data), pub.accepted(), _read(a.offers) if a.offers else [], a.remove or []
+
+
+def simulate_(a) -> None:
+    from .simulate import heuristic, quick, simulate
+    req, known, offers, gone = _question(a)
+    if a.method == "full":
+        out = simulate(req, offers, gone, _options(a))
+    elif a.method == "heuristic":
+        out = heuristic.Auction(req, known, _effort(a, heuristic.BASE)).simulate(offers, gone, _effort(a, heuristic.OFFER))
     else:
-        _write(quick.simulate(req, pub.accepted(), offers, gone, _options(a, quick.SECONDS)), a.out)
+        out = quick.simulate(req, known, offers, gone, _options(a, quick.SECONDS))
+    _write(out, a.out)
 
 
 def sweep_(a) -> None:
-    from .engine import Request
-    from .simulate import quick, sweep
-    data, pub = _auction(a, a.day)
-    req, offers, gone = Request.model_validate(data), _read(a.offers), a.remove or []
-    if a.full:
-        _write(sweep(req, offers, a.shifts, gone, _options(a)), a.out)
+    from .simulate import heuristic, quick, sweep
+    req, known, offers, gone = _question(a)
+    if a.method == "full":
+        out = sweep(req, offers, a.shifts, gone, _options(a))
+    elif a.method == "heuristic":
+        out = heuristic.Auction(req, known, _effort(a, heuristic.BASE)).sweep(offers, a.shifts, gone, _effort(a, heuristic.OFFER))
     else:
-        _write(quick.sweep(req, pub.accepted(), offers, a.shifts, gone, _options(a, quick.SECONDS)), a.out)
+        out = quick.sweep(req, known, offers, a.shifts, gone, _options(a, quick.SECONDS))
+    _write(out, a.out)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -132,7 +150,7 @@ def main(argv: list[str] | None = None) -> None:
         if to:
             p.add_argument("--to", type=date.fromisoformat, help="last day of a range")
         if solver:
-            p.add_argument("--time-limit", type=float, help="solver seconds (120; quick simulations 25)")
+            p.add_argument("--time-limit", type=float, help="solver seconds (120; quick 25; heuristic: 3 to 4 for each exact step)")
             p.add_argument("--gap", type=float, default=0.0, help="stop at this relative gap (0)")
             p.add_argument("--threads", type=int, default=0, help="0: let the solver choose")
         p.add_argument("--out", help="write here instead of the screen (.gz to compress)")
@@ -142,14 +160,18 @@ def main(argv: list[str] | None = None) -> None:
     command("request", request, "print a past auction as a clearing request")
     p = command("clear", clear_, "clear a request", day=False, solver=True)
     p.add_argument("request", help="JSON file, or - for standard input")
+    p.add_argument("--method", choices=("exact", "heuristic"), default="exact",
+                   help="heuristic: a good solution in seconds, without proof (docs/heuristic.md)")
     p = command("replay", replay_, "check the engine against NESO's published result", solver=True, to=True)
     p.add_argument("--full", action="store_true", help="also clear from the raw offers (minutes)")
     for name, run, text in (("simulate", simulate_, "clear a past auction with your offers in it"),
                             ("sweep", sweep_, "the same offers at several price levels")):
         p = command(name, run, text, solver=True)
         p.add_argument("--offers", required=name == "sweep", help="JSON file with a list of baskets")
-        p.add_argument("--full", action="store_true",
-                       help="clear the whole auction again (minutes) instead of starting from NESO's result")
+        p.add_argument("--method", choices=("quick", "heuristic", "full"), default="quick",
+                       help="quick (default) and heuristic start from NESO's result; heuristic needs the package "
+                            "eac-search; full clears the whole auction again (minutes)")
+        p.add_argument("--full", dest="method", action="store_const", const="full", help="the same as --method full")
         p.add_argument("--remove", action="append", metavar="UNIT", help="take this unit's own offers out (repeatable)")
         if name == "sweep":
             p.add_argument("--shifts", type=float, nargs="+", required=True, help="GBP/MW/h added to every price")

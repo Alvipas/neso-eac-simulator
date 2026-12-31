@@ -2,6 +2,7 @@
 name = "eac-search"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.82"
 description = "Local search over the accepted baskets of a NESO EAC auction"
 publish = false
 

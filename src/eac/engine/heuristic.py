@@ -1,8 +1,8 @@
-"""Which orders to accept, by local search instead of a mixed-integer program. See docs/heuristic.md.
+"""Which orders to accept, by search. See docs/heuristic.md.
 
-The search itself is written in Rust (`search/`, package `eac-search`, optional). This module hands it the
-order book, and solves the last step exactly: with the yes/no choices made, shares are a small linear
-program."""
+A local search in Rust (`search/`, package `eac-search`, optional) finds several good solutions. A small
+mixed-integer program then picks the best combination of what they and the relaxation disagree on, with
+exact shares. This module hands over the order book and does that second part."""
 from __future__ import annotations
 
 import os
@@ -76,19 +76,19 @@ class Search:
                 bids[self.windows[b.product, b.start]].append((b.price * b.hours, b.mw))
         self.units: dict[str, int] = {}
         self.families: list[tuple[Book, Family]] = []
+        self.gone: set[int] = set()  # families of units that were taken out
         rows = self._rows(book, known or {})
         self.core = eac_search.Auction(bids, len(self.units), rows)
 
-    def edit(self, book: Book, remove: set[str] = frozenset(), rename: str = " (new)") -> "Search":
+    def edit(self, book: Book, remove: set[str] = frozenset()) -> "Search":
         """The same auction without the units in `remove` and with the offers in `book`, which has the same windows."""
         new = object.__new__(Search)
         new.__dict__.update(self.__dict__)
         new.units, new.families = dict(self.units), list(self.families)
-        gone = [new.units.pop(u) for u in remove if u in new.units]
-        size = max(self.units.values(), default=-1) + 1
-        size = max(size, self._size)
-        rows = new._rows(book, {}, size)
-        new.core = self.core.edit(gone, new._size - size, rows)
+        new.gone = self.gone | {n for n, (_, f) in enumerate(self.families) if f.unit in remove}
+        out = [new.units.pop(u) for u in sorted(remove) if u in new.units]
+        rows = new._rows(book, {}, self._size)
+        new.core = self.core.edit(out, new._size - self._size, rows)
         return new
 
     # -- order book ------------------------------------------------------------------------------
@@ -168,6 +168,8 @@ class Search:
         """The families that a solution (order id -> accepted share) takes."""
         out = []
         for n, (book, f) in enumerate(self.families):
+            if n in self.gone:
+                continue
             on = [any(o.type == "PARENT" and shares.get(o.id, 0.0) > 0.5 for o in book.baskets[i].orders) for i in f.baskets]
             if not any(on):
                 continue
@@ -199,7 +201,7 @@ class Search:
         """The accepted baskets as a book of their own, their shares, the families taken, and for each chain
         of the last cycle what the units in `focus` sold together (MWh). `relaxation()` gives that of
         the auction; it can be computed while the chains run."""
-        mine = {n for n, (_, f) in enumerate(self.families) if f.unit in focus}
+        mine = {n for n, (_, f) in enumerate(self.families) if f.unit in focus and n not in self.gone}
         book = vol = None
         for cycle in range(effort.cycles):
             ends = self.chains(start, effort, cycle, focus)
@@ -274,7 +276,7 @@ class Relaxation:
         share, cost, rank = self.share.tolist(), self.cost.tolist(), []
         for n, (book, f) in enumerate(search.families):
             least = np.inf
-            for i in f.baskets:
+            for i in f.baskets if n not in search.gone else ():
                 b = book.baskets[i].id
                 for c in self.on.get(b, ()):
                     least = min(least, -1.0 if abs(share[c] - (b in on)) > 1e-6 else cost[c])
