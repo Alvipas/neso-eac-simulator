@@ -1,0 +1,21 @@
+[package]
+name = "eac-search"
+version = "0.1.0"
+edition = "2021"
+description = "Local search over the accepted baskets of a NESO EAC auction"
+publish = false
+
+[lib]
+name = "eac_search"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = { version = "0.27", features = ["abi3-py311"], optional = true }
+
+[features]
+python = ["dep:pyo3", "pyo3/extension-module"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
