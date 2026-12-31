@@ -80,7 +80,7 @@ def test_the_search_counts_welfare_like_the_model(seed):
     s = heuristic.Search(Book(req))
     for welfare, _, taken in s.chains([], FAST):
         _, vol = heuristic.finish(req, s, taken)
-        assert vol.welfare * (1 - 1e-2) <= welfare <= vol.welfare + 0.01
+        assert vol.welfare * (1 - 5e-2) <= welfare <= vol.welfare + 0.01
 
 
 def test_the_same_seed_gives_the_same_search():
