@@ -13,7 +13,8 @@ EXPERIMENTS = Path(__file__).parent.parent / "experiments"
 sys.path.insert(0, str(EXPERIMENTS))
 from offers import baskets  # noqa: E402
 
-FROZEN = {"v1": "23ceaae71de6bac3053cad8d9e3226bdd25e450f6400db192791c2f43b2e49ec"}
+FROZEN = {"v1": "23ceaae71de6bac3053cad8d9e3226bdd25e450f6400db192791c2f43b2e49ec",
+          "v2": "5effa553013399950b5203f183ba9d18f73f57391c8521dbbdd02f6d839bb6ef"}
 
 
 @pytest.mark.parametrize("version", FROZEN)
@@ -39,4 +40,4 @@ def test_no_day_is_in_both_halves(version):
     half = {}
     for c in data["offers"] + data["units"]:
         assert half.setdefault((c["market"], c["day"]), c["half"]) == c["half"]
-    assert sorted(half.values()) == ["test"] * 5 + ["tune"] * 5
+    assert sorted(half.values()) == {"v1": ["test"] * 5 + ["tune"] * 5, "v2": ["test"] * 8}[version]
