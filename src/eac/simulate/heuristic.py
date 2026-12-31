@@ -21,8 +21,8 @@ from ..engine.schema import Basket
 from ..engine.volumes import Volumes
 from .whatif import UnitResult, edit, report, unit_results, units_of, with_price
 
-BASE = Effort()                                       # the auction as it was: once
-OFFER = Effort(cycles=1, tries=1000, seconds=6.0)     # with the change
+BASE = Effort(cycles=1, tries=1000, seconds=4.0)      # the auction as it was: once
+OFFER = Effort(cycles=1, tries=1000, seconds=3.0)     # with the change
 
 
 class Auction:
@@ -44,10 +44,10 @@ class Auction:
 
     def _change(self, changed: Request, add, remove_units, effort: Effort):
         new = {b.id for b in changed.baskets[len(changed.baskets) - len(add):]} if add else set()
-        s = self.search.edit(Book(self.req.model_copy(update={"baskets": [b for b in changed.baskets if b.id in new]})),
-                             set(remove_units))
+        offers = Book(self.req.model_copy(update={"baskets": [b for b in changed.baskets if b.id in new]}))
+        s = self.search.edit(offers, set(remove_units))
         with ThreadPoolExecutor(1) as pool:
-            relaxation = pool.submit(lambda: Relaxation(Book(changed)))
+            relaxation = pool.submit(self.relaxation.edit, offers, set(remove_units))
             book, vol, taken, runs = s.solve(self.req, self.taken, replace(effort, threads=self.threads),
                                              relaxation.result, sorted(units_of(add)))
         return book, vol, taken, runs, relaxation.result().bound
@@ -57,7 +57,7 @@ class Auction:
         old, gone = len(self.search.families), set(remove_units)
         back = [t for t in taken if t[0] < old] + [t for t in self.taken if self.search.families[t[0]][1].unit in gone]
         book, vol = finish(self.req, self.search, self.taken, [back],
-                           self.relaxation.undecided(self.search, self.taken, 200), 2.0)
+                           self.relaxation.undecided(self.search, self.taken, 200), 1.0)
         if vol.welfare > self.vol.welfare + 1e-6:
             self.book, self.vol, self.taken, self._before = book, vol, self.search.taken(vol.sell), None
 

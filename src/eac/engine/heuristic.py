@@ -10,6 +10,7 @@ import time
 from collections import defaultdict
 from dataclasses import dataclass
 
+import highspy
 import numpy as np
 
 from .book import Book, Family
@@ -214,29 +215,71 @@ class Relaxation:
     says how much of each family it would take, and what forcing the family the other way would cost."""
 
     def __init__(self, book: Book):
-        model = VolumeModel(book)
-        h = model._highs(0)
-        h.setOptionValue("solve_relaxation", True)
-        h.run()
-        s = h.getSolution()
-        share, cost = np.array(s.col_value), np.abs(np.array(s.col_dual))
-        self.bound = float(h.getInfo().objective_function_value)
-        self.switch: dict[str, list[tuple[float, float]]] = {}  # basket id -> share and cost of its switches
-        for i, b in enumerate(book.baskets):
-            self.switch[b.id] = [(share[c], cost[c]) for c in {model.on[i], model.whole[i]}]
+        self.model = VolumeModel(book)
+        self.on = {b.id: {self.model.on[i], self.model.whole[i]} for i, b in enumerate(book.baskets)}
+        self.units = {b.id: b.unit for b in book.baskets}
+        self.h = self.model._highs(0)
+        self._run()
+
+    def _run(self) -> None:
+        self.h.setOptionValue("solve_relaxation", True)
+        self.h.run()
+        s = self.h.getSolution()
+        self.share, self.cost = np.array(s.col_value), np.abs(np.array(s.col_dual))
+        self.bound = float(self.h.getInfo().objective_function_value)
+
+    def edit(self, book: Book, remove: set[str] = frozenset()) -> "Relaxation":
+        """The same without the units in `remove` and with the offers in `book`. Goes on from the known
+        solution, which takes a fraction of the time."""
+        small = VolumeModel(book)
+        count, first = len(small.cost) - len(small.buy), len(self.model.cost)  # its last columns are NESO's bids
+        # The balances are the last rows of both models, one for each product and window with any volume.
+        keys = [k for k, terms in self.model.balance.items() if terms]
+        row_of = {k: len(self.model.rows) - len(keys) + n for n, k in enumerate(keys)}
+        balances = [(k, terms) for k, terms in small.balance.items() if terms]
+        entries: list[list[tuple[int, float]]] = [[] for _ in range(count)]
+        for k, terms in balances:
+            for c, mw in terms.items():
+                if c < count:
+                    if k not in row_of:
+                        raise Unsupported(f"NESO bids for no {k[0]} at {k[1]}")
+                    entries[c].append((row_of[k], mw))
+        new = object.__new__(Relaxation)
+        new.model = self.model
+        new.on = {**self.on, **{b.id: {first + small.on[i], first + small.whole[i]} for i, b in enumerate(book.baskets)}}
+        new.units = {**self.units, **{b.id: b.unit for b in book.baskets}}
+        h = new.h = highspy.Highs()
+        h.setOptionValue("output_flag", False)
+        h.passModel(self.h.getLp())
+        h.setBasis(self.h.getBasis())
+        gone = np.array(sorted({c for b, cols in self.on.items() if self.units[b] in remove for c in cols}), dtype=np.int32)
+        if len(gone):
+            h.changeColsBounds(len(gone), gone, np.zeros(len(gone)), np.zeros(len(gone)))
+        h.addCols(count, np.array(small.cost[:count]), np.zeros(count), np.array(small.upper[:count]),
+                  sum(map(len, entries)), np.cumsum([0] + [len(e) for e in entries[:-1]], dtype=np.int32),
+                  np.array([r for e in entries for r, _ in e], dtype=np.int32),
+                  np.array([v for e in entries for _, v in e], dtype=float))
+        rows = small.rows[:len(small.rows) - len(balances)]
+        if rows:
+            h.addRows(len(rows), np.array([r[0] for r in rows], dtype=float), np.array([r[1] for r in rows], dtype=float),
+                      sum(len(r[2]) for r in rows), np.cumsum([0] + [len(r[2]) for r in rows[:-1]], dtype=np.int32),
+                      np.array([first + c for r in rows for c in r[2]], dtype=np.int32),
+                      np.array([v for r in rows for v in r[2].values()], dtype=float))
+        new._run()
+        return new
 
     def undecided(self, search: "Search", taken: list[Taken], most: int) -> set[int]:
         """First the families where a solution and the relaxation disagree, then those that cost least to change."""
         on = {b.id for b in search.baskets(taken)}
-        rank = []
+        share, cost, rank = self.share.tolist(), self.cost.tolist(), []
         for n, (book, f) in enumerate(search.families):
-            cost = np.inf
+            least = np.inf
             for i in f.baskets:
-                b = book.baskets[i]
-                for share, c in self.switch.get(b.id, ()):
-                    cost = min(cost, -1.0 if abs(share - (b.id in on)) > 1e-6 else c)
-            if cost < np.inf:
-                rank.append((cost, n))
+                b = book.baskets[i].id
+                for c in self.on.get(b, ()):
+                    least = min(least, -1.0 if abs(share[c] - (b in on)) > 1e-6 else cost[c])
+            if least < np.inf:
+                rank.append((least, n))
         rank.sort()
         return {n for _, n in rank[:most]}
 
